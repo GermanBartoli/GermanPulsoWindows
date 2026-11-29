@@ -44,15 +44,17 @@ public sealed class Flotante : Window
             DragMove(); p.X=Left; p.Y=Top; movido();
         };
     }
+    IntPtr ultimaActiva;
     internal IntPtr Handle => new WindowInteropHelper(this).Handle;
 
     internal void ActualizarOrden(bool escritorio, IntPtr activa)
     {
         bool encima = modelo.Opciones(ficha.Id).Encima || escritorio;
-        if (Topmost == encima) return;
-        Topmost = encima;
-        if (!encima && Handle != IntPtr.Zero && Handle != activa)
-            EscritorioWindows.ColocarDetras(Handle, activa);
+        bool cambioDeModo = Topmost != encima;
+        if (cambioDeModo) Topmost = encima;
+        if (!encima && activa != Handle && (cambioDeModo || activa != ultimaActiva))
+            EscritorioWindows.ColocarAlFondo(Handle);
+        ultimaActiva = activa;
     }
 
     public void Actualizar()

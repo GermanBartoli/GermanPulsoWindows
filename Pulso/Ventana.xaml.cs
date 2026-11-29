@@ -245,7 +245,7 @@ public partial class Ventana : Window
     void CrearFlotante(Ficha f)
     {
         var ventana=new Flotante(modelo,f,() => modelo.Guardar(),() => Alternar(f),() => { Abrir(); Editar(f); });
-        flotantes[f.Id]=ventana; ventana.Actualizar(); ventana.Show(); ventana.UpdateLayout();
+        flotantes[f.Id]=ventana; ventana.Actualizar(); ventana.Show(); ActualizarOrden(); ventana.UpdateLayout();
         var p=modelo.Opciones(f.Id);
         if (!p.X.HasValue || !p.Y.HasValue) Ubicar(ventana,false);
     }

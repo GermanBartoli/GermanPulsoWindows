@@ -18,12 +18,10 @@ internal sealed class EscritorioWindows : IDisposable
     internal static bool EstaActivo(IntPtr activa) => activa != IntPtr.Zero &&
         (activa == GetShellWindow() || FindWindowEx(activa, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero);
 
-    internal static void ColocarDetras(IntPtr widget, IntPtr activa)
+    internal static void ColocarAlFondo(IntPtr widget)
     {
-        // Al quitar Topmost, WPF deja el widget delante de la aplicación restaurada.
-        // Con una ventana superior especial, usar el final del grupo normal.
-        IntPtr referencia = activa == IntPtr.Zero || (GetWindowLong(activa, -20) & 8) != 0 ? new IntPtr(1) : activa;
-        SetWindowPos(widget, referencia, 0, 0, 0, 0, 0x0013); // Sin mover, redimensionar ni activar.
+        // HWND_BOTTOM coloca el widget debajo de todas las aplicaciones sin activarlo.
+        SetWindowPos(widget, new IntPtr(1), 0, 0, 0, 0, 0x0013);
     }
 
     public void Dispose() { if (registro != IntPtr.Zero) UnhookWinEvent(registro); }
@@ -34,6 +32,5 @@ internal sealed class EscritorioWindows : IDisposable
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr padre, IntPtr anterior, string clase, string? titulo);
     [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint primero, uint ultimo, IntPtr modulo, Notificacion callback, uint proceso, uint hilo, uint opciones);
     [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr registro);
-    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr ventana, int indice);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr ventana, IntPtr referencia, int x, int y, int ancho, int alto, uint opciones);
 }
