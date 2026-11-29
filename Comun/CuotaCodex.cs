@@ -30,6 +30,15 @@ internal static class CuotaCodex
                 consultando = true;
                 _ = Task.Run(Actualizar);
             }
+            if(tipo=="horas")
+            {
+                if(error!=null) return new("Sin actualizar","",true);
+                if(ultima is null) return new("Consultando…","",true);
+                var fechas=ultima.Where(v=>v.Reinicio.HasValue).Select(v=>v.Reinicio!.Value).ToArray();
+                if(fechas.Length==0) return new("Sin fecha de reinicio","",true);
+                var proximo=fechas.Where(f=>f>ahora).DefaultIfEmpty(ahora).Min();
+                return new(TiposWidget.SoloHoras(proximo-ahora),"",true);
+            }
             if (ultima is null) return new("—", error ?? "Consultando tu cuota…");
             if (ultima.Count==0) return new("—","Codex no informó límites para esta cuenta.");
             var limites=tipo=="semanal" ? ultima.Where(v=>v.Periodo=="Semanal").ToList() : ultima;

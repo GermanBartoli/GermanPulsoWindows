@@ -127,9 +127,9 @@ internal sealed class FondoBloqueo : Window
         var lectura=panel.LeerTarjeta(ficha.Id,DateTime.Now,true);
         double escala=Math.Min(escena.Width/1600,escena.Height/900)*Math.Clamp(estilo.Escala,.7,1.6);
         var pila=new StackPanel();
-        if(estilo.Titulo) pila.Children.Add(Ventana.Texto(ficha.Nombre,15*escala,"#DAE1E5"));
+        if(estilo.Titulo && !lectura.SoloTexto) pila.Children.Add(Ventana.Texto(ficha.Nombre,15*escala,"#DAE1E5"));
         var valor=Ventana.Texto(lectura.Valor,26*escala,panel.Color(ficha)); valor.FontWeight=FontWeights.SemiBold; pila.Children.Add(valor);
-        if(estilo.Detalle) pila.Children.Add(Ventana.Texto(lectura.Detalle,13*escala,"#D9E0E3"));
+        if(estilo.Detalle && lectura.Detalle.Length>0) pila.Children.Add(Ventana.Texto(lectura.Detalle,13*escala,"#D9E0E3"));
         var tarjeta=Ventana.Caja(pila,"#292D31"); tarjeta.Width=266*escala; tarjeta.Padding=new Thickness(14*escala,10*escala,14*escala,10*escala);
         tarjeta.CornerRadius=new CornerRadius(6*escala); tarjeta.Cursor=Cursors.SizeAll;
         tarjeta.MaxHeight=escena.Height; tarjeta.ClipToBounds=true;

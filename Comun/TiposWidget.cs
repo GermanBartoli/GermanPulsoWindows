@@ -19,7 +19,18 @@ internal sealed record TiposWidget(string Id, string Nombre)
             "disco" => new("ocupado","Porcentaje ocupado"),
             _ => new("fahrenheit","Fahrenheit y Celsius")
         };
-        if(id=="codex") yield return new("semanal","Cuota semanal");
+        if(id=="codex")
+        {
+            yield return new("horas","Solo horas hasta el reinicio");
+            yield return new("semanal","Cuota semanal");
+        }
+    }
+    internal static string SoloHoras(TimeSpan plazo)
+    {
+        if(plazo<=TimeSpan.Zero) return "Esperando renovación";
+        if(plazo<TimeSpan.FromHours(1)) return "Falta menos de 1 hora";
+        var horas=(long)Math.Ceiling(plazo.TotalHours);
+        return horas==1 ? "Falta 1 hora" : $"Faltan {horas} horas";
     }
     internal static string Restante(TimeSpan plazo)
     {

@@ -9,7 +9,7 @@ using System.Text.Json;
 namespace GermanPulso;
 
 public record Ficha(string Id, string Nombre, string Grupo, string Icono, string Color);
-public record Lectura(string Valor, string Detalle);
+public record Lectura(string Valor, string Detalle, bool SoloTexto=false);
 public sealed record DisenoBloqueo(double X = 0.61, double Base = 0.93, double Escala = 1, bool Titulo = true, bool Detalle = true);
 public class Preferencias
 {

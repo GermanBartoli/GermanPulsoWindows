@@ -35,7 +35,7 @@ internal sealed class SelectorTipos : Window
     internal static Border Muestra(Ficha ficha,Lectura lectura,string color)
     {
         var pila=new StackPanel();
-        pila.Children.Add(ficha.Id.StartsWith("temp-") ? CabeceraTermica.Crear(ficha,color,13) : Ventana.Texto(ficha.Nombre,13));
+        if(!lectura.SoloTexto) pila.Children.Add(ficha.Id.StartsWith("temp-") ? CabeceraTermica.Crear(ficha,color,13) : Ventana.Texto(ficha.Nombre,13));
         var valor=Ventana.Texto(lectura.Valor,29,color); valor.FontWeight=FontWeights.SemiBold; pila.Children.Add(valor);
         if(lectura.Detalle.Length>0) pila.Children.Add(Ventana.Texto(lectura.Detalle,12,"#BEC9D0"));
         return Ventana.Caja(pila,"#182024");

@@ -21,9 +21,9 @@ public sealed class Tarjeta : IWidgetProvider
         return JsonSerializer.Serialize(new {
             type="AdaptiveCard", version="1.5",
             body=new object[] {
-                new { type="TextBlock", text=ficha.Nombre, size="Small", isSubtle=true, wrap=false },
+                new { type="TextBlock", text=ficha.Nombre, isVisible=!lectura.SoloTexto, size="Small", isSubtle=true, wrap=false },
                 new { type="TextBlock", text=lectura.Valor, size="Large", weight="Bolder", wrap=true, maxLines=2, spacing="Small" },
-                new { type="TextBlock", text=lectura.Detalle, size="Small", wrap=true, maxLines=2, spacing="Small" }
+                new { type="TextBlock", text=lectura.Detalle, isVisible=lectura.Detalle.Length>0, size="Small", wrap=true, maxLines=2, spacing="Small" }
             }
         });
     }
