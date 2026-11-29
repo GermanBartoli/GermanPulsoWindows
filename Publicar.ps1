@@ -2,8 +2,8 @@
 param([string]$Destino = (Join-Path $PSScriptRoot 'salida/GermanPulso'))
 $ErrorActionPreference = 'Stop'
 $Destino = [IO.Path]::GetFullPath($Destino)
-foreach ($proyecto in @('Pulso','Proveedor')) {
-    $carpeta = if ($proyecto -eq 'Pulso') { 'App' } else { 'Proveedor' }
+foreach ($proyecto in @('Pulso','Proveedor','Sensores')) {
+    $carpeta = if ($proyecto -eq 'Pulso') { 'App' } else { $proyecto }
     dotnet publish (Join-Path $PSScriptRoot "$proyecto/$proyecto.csproj") -c Release -r win-x64 --self-contained true -p:DebugType=None -o (Join-Path $Destino $carpeta)
     if ($LASTEXITCODE -ne 0) { throw "Falló la publicación de $proyecto." }
 }
@@ -14,7 +14,7 @@ $kits = Join-Path $env:USERPROFILE '.nuget/packages/microsoft.windows.sdk.buildt
 $makeAppx = Get-ChildItem -LiteralPath $kits -Filter makeappx.exe -Recurse |
     Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
 if (!$makeAppx) { throw 'Instalá Microsoft.Windows.SDK.BuildTools para generar el MSIX.' }
-$paquete = Join-Path (Split-Path $Destino) 'GermanPulso-1.3.0-x64.msix'
+$paquete = Join-Path (Split-Path $Destino) 'GermanPulso-1.4.0-x64.msix'
 & $makeAppx.FullName pack /d $Destino /p $paquete /o | Select-Object -Last 2
 if ($LASTEXITCODE -ne 0) { throw 'Falló la generación del MSIX.' }
 Get-FileHash -LiteralPath $paquete

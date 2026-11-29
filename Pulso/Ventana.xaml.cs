@@ -30,6 +30,7 @@ public partial class Ventana : Window
 
     string pagina = "Mis widgets";
     bool salir;
+    Process? lectorTermico;
     internal static SolidColorBrush Pincel(string color) => (SolidColorBrush)new BrushConverter().ConvertFromString(color)!;
     internal static TextBlock Texto(string s, double tam, string color = "#F4F6F7") => new() { Text=s, FontSize=tam, Foreground=Pincel(color), TextWrapping=TextWrapping.Wrap };
     internal static Button Boton(string texto, Action accion)
@@ -124,6 +125,25 @@ public partial class Ventana : Window
         };
         foreach (var (seccion, boton) in secciones) boton.Background=Pincel(seccion == nombre ? "#2E403E" : "#101418");
         Contenido.Children.Clear(); actualizaciones.Clear(); Desplazamiento.ScrollToTop();
+        if (nombre != "Bloqueo")
+        {
+            var activar=Boton("Activar sensores", () => {
+                try
+                {
+                    if (lectorTermico is { HasExited: false }) return;
+                    lectorTermico?.Dispose();
+                    string ejecutable=System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory,"../Sensores/Sensores.exe"));
+                    lectorTermico=Process.Start(new ProcessStartInfo(ejecutable,Environment.ProcessId.ToString()) {
+                        UseShellExecute=true, Verb="runas", WorkingDirectory=System.IO.Path.GetDirectoryName(ejecutable)!
+                    });
+                }
+                catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { }
+                catch (Exception ex) { MessageBox.Show(this,$"No se pudo activar la lectura de sensores. {ex.Message}"); }
+            });
+            activar.HorizontalAlignment=HorizontalAlignment.Left;
+            activar.ToolTip="Inicia el lector de temperaturas con permisos de administrador hasta que cierres Pulso.";
+            Contenido.Children.Add(activar);
+        }
         if (nombre == "Mis widgets" || nombre == "Escritorio")
         {
             var grilla=new System.Windows.Controls.Primitives.UniformGrid { Columns=ActualWidth >= 1180 ? 3 : 2 };

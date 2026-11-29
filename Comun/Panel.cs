@@ -29,7 +29,10 @@ public class Panel
         new("ram", "Memoria RAM", "SISTEMA", "\uE950", "#8EC8FF"),
         new("disco", "Almacenamiento", "SISTEMA", "\uEDA2", "#FFBB88"),
         new("nota", "Nota rápida", "PERSONAL", "\uE70B", "#F4D581"),
-        new("cuenta", "Cuenta regresiva", "AGENDA", "\uE823", "#FEABC1")
+        new("cuenta", "Cuenta regresiva", "AGENDA", "\uE823", "#FEABC1"),
+        new("temp-cpu", "Temperatura de CPU", "SENSORES", "\uE9CA", "#FFBB88"),
+        new("temp-gpu", "Temperatura de GPU", "SENSORES", "\uE9CA", "#C2B0FC"),
+        new("temp-ram", "Temperatura de RAM", "SENSORES", "\uE9CA", "#8EC8FF")
     ];
     public static readonly string[] Colores = Catalogo.Select(f => f.Color).Distinct().ToArray();
     static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-AR");
@@ -81,6 +84,7 @@ public class Panel
     {
         switch (id)
         {
+            case "temp-cpu": case "temp-gpu": case "temp-ram": return Temperaturas.Leer(id);
             case "codex": return CuotaCodex.Leer();
             case "reloj": return new(ahora.ToString(Hora24 ? "HH:mm" : "hh:mm tt", Cultura), "Hora local");
             case "fecha": return new(ahora.ToString("d 'de' MMMM", Cultura), Cultura.TextInfo.ToTitleCase(ahora.ToString("dddd", Cultura)));
