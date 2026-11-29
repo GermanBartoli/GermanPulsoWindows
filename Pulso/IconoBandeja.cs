@@ -55,6 +55,7 @@ internal sealed class IndicadorBandeja : IDisposable
     {
         var ahora = DateTime.Now;
         var lectura = modelo.Leer(ficha.Id, ahora);
+        ahora = modelo.MomentoLectura(ficha.Id,ahora);
         string color = modelo.Color(ficha);
         string clave = color + (ficha.Id switch {
             "reloj" => ahora.ToString("HHmm"),

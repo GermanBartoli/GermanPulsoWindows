@@ -14,18 +14,26 @@ namespace GermanPulso;
 internal static class CuotaCodex
 {
     static readonly object control = new();
-    static DateTime proxima;
+    static DateTime ultimaConsulta;
+    internal static string Estado
+    {
+        get { lock(control) return ultima is null ? "Sin cuota en caché" : $"Última lectura de Codex a las {obtenida:HH:mm:ss}"; }
+    }
+    internal static void Limpiar()
+    {
+        lock(control) { ultima=null; error=null; ultimaConsulta=default; }
+    }
     static bool consultando;
     sealed record Limite(int Queda, string Periodo, DateTimeOffset? Reinicio, string Texto);
     static List<Limite>? ultima;
     static DateTime obtenida;
     static string? error;
 
-    public static Lectura Leer(string tipo, DateTimeOffset ahora)
+    public static Lectura Leer(string tipo, DateTimeOffset ahora, int segundos)
     {
         lock (control)
         {
-            if (!consultando && DateTime.UtcNow >= proxima)
+            if (!consultando && (DateTime.UtcNow-ultimaConsulta).TotalSeconds >= segundos)
             {
                 consultando = true;
                 _ = Task.Run(Actualizar);
@@ -69,7 +77,7 @@ internal static class CuotaCodex
         }
         finally
         {
-            lock (control) { proxima = DateTime.UtcNow.AddMinutes(error is null ? 5 : 1); consultando = false; }
+            lock (control) { ultimaConsulta = DateTime.UtcNow; consultando = false; }
         }
     }
 

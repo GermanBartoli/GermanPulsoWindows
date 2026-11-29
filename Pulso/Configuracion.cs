@@ -1,0 +1,105 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Automation;
+using Microsoft.Win32;
+
+namespace GermanPulso;
+
+public partial class Ventana
+{
+    sealed record Respaldo(int Version,Panel Ajustes);
+    void MostrarConfiguracion()
+    {
+        StackPanel Grupo(string nombre)
+        {
+            var grupo=new StackPanel();
+            var titulo=Texto(nombre,20);
+            titulo.Margin=new Thickness(0,0,0,12);
+            grupo.Children.Add(titulo);
+            var caja=Caja(grupo);
+            caja.Margin=new Thickness(0,0,0,12);
+            Contenido.Children.Add(caja);
+            return grupo;
+        }
+        var apariencia=Grupo("Apariencia");
+        var temas=new ComboBox { ItemsSource=new[]{"Oscuro","Claro"}, SelectedItem=modelo.Tema, Width=180, HorizontalAlignment=HorizontalAlignment.Left };
+        AutomationProperties.SetName(temas,"Tema");
+        temas.SelectionChanged+=(_,_)=>{
+            if(temas.SelectedItem is not string tema) return;
+            modelo.Tema=tema;
+            modelo.Guardar();
+            Paleta.Aplicar(tema);
+            ultimaLectura=null;
+        };
+        apariencia.Children.Add(temas);
+        var bandeja=Grupo("Barra de tareas");
+        void Opcion(string nombre,bool activa,Action<bool> cambiar)
+        {
+            var casilla=new CheckBox { Content=nombre, IsChecked=activa, Margin=new Thickness(0,0,0,8) };
+            casilla.Click+=(_,_)=>{ cambiar(casilla.IsChecked==true); modelo.Guardar(); };
+            bandeja.Children.Add(casilla);
+        }
+        Opcion("Mantener Pulso en la bandeja al cerrar con la cruz",modelo.OcultarAlCerrar,v=>modelo.OcultarAlCerrar=v);
+        Opcion("Ocultar el panel en la bandeja al minimizar",modelo.OcultarAlMinimizar,v=>modelo.OcultarAlMinimizar=v);
+        bandeja.Children.Add(Texto("Un clic en el ícono abre el panel y otro lo oculta. Con clic derecho podés salir.",13,"#B8C4C8"));
+        var datos=Grupo("Datos y backup");
+        datos.Children.Add(Texto("El backup guarda tus widgets, sus posiciones y preferencias.",14));
+        var fila=new WrapPanel { Margin=new Thickness(0,9,0,0) };
+        datos.Children.Add(fila);
+        void Accion(string nombre,Action ejecutar)
+        {
+            fila.Children.Add(Boton(nombre,()=>{
+                try { ejecutar(); }
+                catch(Exception ex) { MessageBox.Show(this,ex.Message,nombre); }
+            }));
+        }
+        Accion("Crear backup",()=>{
+            var archivo=new SaveFileDialog { Filter="Backup de Pulso (*.json)|*.json", FileName=$"Pulso-{DateTime.Today:yyyy-MM-dd}.json" };
+            if(archivo.ShowDialog(this)==true) File.WriteAllText(archivo.FileName,JsonSerializer.Serialize(new Respaldo(1,modelo),new JsonSerializerOptions { WriteIndented=true }));
+        });
+        Accion("Importar backup",Importar);
+        Accion("Abrir carpeta de datos",()=>{
+            modelo.Guardar();
+            var carpeta=Path.GetDirectoryName(Panel.Ruta)!;
+            try {
+                var local=Path.Combine(Windows.Storage.ApplicationData.Current.LocalCacheFolder.Path,"Local","GermanPulso");
+                if(Directory.Exists(local)) carpeta=local;
+            } catch(InvalidOperationException) { }
+            Process.Start(new ProcessStartInfo(carpeta){UseShellExecute=true});
+        });
+        var cache=Grupo("Caché de lecturas");
+        var estado=Texto("",14);
+        cache.Children.Add(estado);
+        actualizaciones.Add(()=>estado.Text=CuotaCodex.Estado);
+        var limpiar=Boton("Borrar caché",()=>{ modelo.LimpiarLecturas(); CuotaCodex.Limpiar(); Refrescar(); });
+        limpiar.HorizontalAlignment=HorizontalAlignment.Left;
+        limpiar.Margin=new Thickness(0,8,0,0);
+        cache.Children.Add(limpiar);
+    }
+    void Importar()
+    {
+        var archivo=new OpenFileDialog { Filter="Backup de Pulso (*.json)|*.json" };
+        if(archivo.ShowDialog(this)!=true) return;
+        var copia=JsonSerializer.Deserialize<Respaldo>(File.ReadAllText(archivo.FileName));
+        if(copia is not { Version:1, Ajustes:Panel nuevo } || nuevo.Widgets is null || nuevo.Diseno is null ||
+           nuevo.IconosBandeja is null || !Panel.Catalogo.Any(f=>f.Id==nuevo.Bloqueo) ||
+           nuevo.Widgets.Values.Any(p=>p is null || p.Ancho is <120 or >1000) ||
+           nuevo.Diseno.Escala is <0.1 or >4 || nuevo.Tema is not ("Claro" or "Oscuro"))
+            throw new InvalidDataException("Elegí un backup válido de Germán Pulso.");
+        if(MessageBox.Show(this,"¿Reemplazar los ajustes actuales por los del backup?","Importar backup",MessageBoxButton.YesNo)!=MessageBoxResult.Yes) return;
+        nuevo.Guardar();
+        foreach(var ventana in flotantes.Values) ventana.Close();
+        flotantes.Clear();
+        modelo=nuevo;
+        Paleta.Aplicar(modelo.Tema);
+        foreach(var ficha in Panel.Catalogo.Where(f=>modelo.Opciones(f.Id).Escritorio)) CrearFlotante(ficha);
+        ultimaLectura=null;
+        siguienteFondo=default;
+        Mostrar("Configuración");
+    }
+}

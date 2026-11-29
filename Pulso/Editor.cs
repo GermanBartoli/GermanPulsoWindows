@@ -26,6 +26,9 @@ public sealed class Editor : Window
         string color=modelo.Color(ficha);
         string tipoEscritorio=p.TipoEscritorio, tipoBloqueo=p.TipoBloqueo;
         var borrador=new Panel { Nota=modelo.Nota, Evento=modelo.Evento, Fecha=modelo.Fecha, Hora24=modelo.Hora24 };
+        borrador.Opciones(ficha.Id).IntervaloSegundos=modelo.Intervalo(ficha.Id);
+        var intervalo=new TextBox { Text=modelo.Intervalo(ficha.Id).ToString(), MaxLength=5, Width=110, HorizontalAlignment=HorizontalAlignment.Left };
+        AutomationProperties.SetName(intervalo,"Intervalo en segundos");
         var tipos=TiposWidget.De(ficha.Id).ToArray();
         var destino=new ComboBox { ItemsSource=new[] {"Escritorio","Pantalla de bloqueo"}, SelectedIndex=bloqueo ? 1 : 0 };
         AutomationProperties.SetName(destino,"Destino del tipo");
@@ -43,6 +46,7 @@ public sealed class Editor : Window
 
         void ActualizarVista()
         {
+            if(ficha.Id is "nota" or "cuenta" or "reloj") borrador.LimpiarLecturas();
             var tipo=TipoActual();
             tipoVisible.Text=tipos.FirstOrDefault(t=>t.Id==tipo)?.Nombre ?? "Clásico";
             var lectura=borrador.Leer(ficha.Id,DateTime.Now,tipo);
@@ -55,6 +59,10 @@ public sealed class Editor : Window
         var cancelar=Ventana.Boton("Cancelar",() => DialogResult=false); cancelar.IsCancel=true; acciones.Children.Add(cancelar);
         var guardar=Ventana.Boton("Guardar",() => {
             if(ficha.Id=="cuenta" && (fecha.SelectedDate == null || string.IsNullOrWhiteSpace(texto.Text))) { MessageBox.Show(this,"Ingresá un nombre y una fecha para el evento."); return; }
+            if(!int.TryParse(intervalo.Text,out int segundos) || segundos is <1 or >86400)
+            { MessageBox.Show(this,"Ingresá un intervalo entre 1 y 86400 segundos."); intervalo.Focus(); return; }
+            p.IntervaloSegundos=segundos;
+            modelo.LimpiarLecturas();
             p.TipoEscritorio=tipoEscritorio; p.TipoBloqueo=tipoBloqueo;
             p.Acento=color; p.Ancho=(int)escala.SelectedItem; p.Escritorio=escritorio.IsChecked == true; p.Encima=encima.IsChecked == true;
             if(ficha.Id=="nota") modelo.Nota=texto.Text.Trim();
@@ -75,6 +83,8 @@ public sealed class Editor : Window
         var refresco=new System.Windows.Threading.DispatcherTimer { Interval=TimeSpan.FromSeconds(1) };
         refresco.Tick+=(_,_)=> { if(IsVisible && IsEnabled) ActualizarVista(); };
         Loaded+=(_,_)=>refresco.Start(); Closed+=(_,_)=>refresco.Stop();
+        Etiqueta("Actualizar cada (segundos)");
+        formulario.Children.Add(intervalo);
         Etiqueta("Color de acento");
         var colores=new WrapPanel();
         string[] nombres=["Menta","Lavanda","Azul","Durazno","Ámbar","Rosa"];

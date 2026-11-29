@@ -1,5 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using Microsoft.Windows.Widgets.Providers;
 using WinRT;
@@ -37,14 +39,26 @@ internal static class Programa
         try
         {
             int ciclosSinWidgets=0;
+            var modelo=Panel.Cargar();
+            DateTime cambio=DateTime.MinValue;
+            var enviadas=new Dictionary<string,string>();
             while(ciclosSinWidgets<4)
             {
-                Thread.Sleep(TimeSpan.FromSeconds(15));
+                Thread.Sleep(TimeSpan.FromSeconds(enviadas.Count==0 ? 15 : 1));
                 try
                 {
                     var widgets=WidgetManager.GetDefault().GetWidgetIds();
                     ciclosSinWidgets=widgets.Length == 0 ? ciclosSinWidgets+1 : 0;
-                    foreach(var id in widgets) Tarjeta.Actualizar(id);
+                    var modificado=File.GetLastWriteTimeUtc(Panel.Ruta);
+                    if(modificado!=cambio) { modelo=Panel.Cargar(); cambio=modificado; }
+                    if(widgets.Length==0) { enviadas.Clear(); continue; }
+                    var plantilla=Tarjeta.Plantilla(modelo,DateTime.Now);
+                    foreach(var id in widgets)
+                    {
+                        if(enviadas.TryGetValue(id,out var anterior) && anterior==plantilla) continue;
+                        Tarjeta.Enviar(id,plantilla);
+                        enviadas[id]=plantilla;
+                    }
                 }
                 catch(COMException) { ciclosSinWidgets++; }
             }

@@ -13,6 +13,7 @@ public record Lectura(string Valor, string Detalle, bool SoloTexto=false);
 public sealed record DisenoBloqueo(double X = 0.61, double Base = 0.93, double Escala = 1, bool Titulo = true, bool Detalle = true);
 public class Preferencias
 {
+    public int IntervaloSegundos { get; set; }
     public string Acento { get; set; } = "";
     public string TipoEscritorio { get; set; } = "clasico";
     public string TipoBloqueo { get; set; } = "clasico";
@@ -44,6 +45,17 @@ public class Panel
     public DateTime Fecha { get; set; } = DateTime.Today.AddDays(7);
     public DisenoBloqueo Diseno { get; set; } = new();
     public bool FondoAutomatico { get; set; }
+    public string Tema { get; set; } = "Oscuro";
+    public bool OcultarAlCerrar { get; set; } = true;
+    public bool OcultarAlMinimizar { get; set; } = true;
+    readonly Dictionary<(string Id,string Tipo), (DateTime Momento,Lectura Dato)> lecturas = new();
+    public int Intervalo(string id)
+    {
+        int segundos=Opciones(id).IntervaloSegundos;
+        return segundos is >=1 and <=86400 ? segundos : id=="codex" ? 300 : id=="reloj" ? 1 : 3;
+    }
+    public DateTime MomentoLectura(string id, DateTime ahora) => lecturas.TryGetValue((id,"clasico"),out var previa) ? previa.Momento : ahora;
+    public void LimpiarLecturas() => lecturas.Clear();
     public bool Hora24 { get; set; } = true;
     public HashSet<string> IconosBandeja { get; set; } = ["reloj"];
     public string Bloqueo { get; set; } = "fecha";
@@ -89,7 +101,16 @@ public class Panel
     }
     public Lectura Leer(string id, DateTime ahora, string tipo="clasico")
     {
-        var lectura=LeerContenido(id,ahora,tipo);
+        if(id=="codex") return Formatear(CuotaCodex.Leer(tipo,new DateTimeOffset(ahora),Intervalo(id)),tipo);
+        var clave=(id,tipo);
+        if(lecturas.TryGetValue(clave,out var previa) && ahora>=previa.Momento && (ahora-previa.Momento).TotalSeconds<Intervalo(id))
+            return previa.Dato;
+        var lectura=Formatear(LeerContenido(id,ahora,tipo),tipo);
+        lecturas[clave]=(ahora,lectura);
+        return lectura;
+    }
+    static Lectura Formatear(Lectura lectura,string tipo)
+    {
         return tipo=="compacto" && lectura.Valor!="—" && lectura.Valor!="Sin datos" ? lectura with { Detalle="" } : lectura;
     }
     Lectura LeerContenido(string id, DateTime ahora, string tipo)
@@ -102,7 +123,6 @@ public class Panel
                     return new($"{grados*1.8+32:0} °F", $"{lectura.Valor} · {lectura.Detalle}");
                 return lectura;
             }
-            case "codex": return CuotaCodex.Leer(tipo, new DateTimeOffset(ahora));
             case "reloj" when tipo=="segundos": return new(ahora.ToString(Hora24 ? "HH:mm:ss" : "hh:mm:ss tt", Cultura), ahora.ToString("dddd d MMMM", Cultura));
             case "reloj": return new(ahora.ToString(Hora24 ? "HH:mm" : "hh:mm tt", Cultura), "Hora local");
             case "fecha" when tipo=="semana": return new($"Semana {ISOWeek.GetWeekOfYear(ahora)}", ahora.ToString("dddd d 'de' MMMM 'de' yyyy", Cultura));

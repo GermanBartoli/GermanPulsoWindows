@@ -27,8 +27,9 @@ public sealed class Tarjeta : IWidgetProvider
             }
         });
     }
-    internal static void Actualizar(string id)
+    internal static void Actualizar(string id) => Enviar(id,Plantilla(Panel.Cargar(),DateTime.Now));
+    internal static void Enviar(string id,string plantilla)
     {
-        WidgetManager.GetDefault().UpdateWidget(new WidgetUpdateRequestOptions(id) { Template=Plantilla(Panel.Cargar(),DateTime.Now), Data="{}" });
+        WidgetManager.GetDefault().UpdateWidget(new WidgetUpdateRequestOptions(id) { Template=plantilla, Data="{}" });
     }
 }
