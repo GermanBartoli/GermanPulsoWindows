@@ -39,3 +39,46 @@ internal static class IconoBandeja
     }
     [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr icono);
 }
+
+internal sealed class IndicadorBandeja : IDisposable
+{
+    readonly System.Windows.Forms.NotifyIcon bandeja = new();
+    string? claveAnterior;
+
+    public IndicadorBandeja(System.Windows.Forms.ContextMenuStrip menu, Action abrir)
+    {
+        bandeja.ContextMenuStrip = menu;
+        bandeja.MouseClick += (_, e) => { if (e.Button == System.Windows.Forms.MouseButtons.Left) abrir(); };
+    }
+
+    public void Actualizar(Ficha ficha, Panel modelo)
+    {
+        var ahora = DateTime.Now;
+        var lectura = modelo.Leer(ficha.Id, ahora);
+        string color = modelo.Color(ficha);
+        string clave = color + (ficha.Id switch {
+            "reloj" => ahora.ToString("HHmm"),
+            "ram" or "fecha" or "codex" => lectura.Valor,
+            _ => ""
+        });
+        if (clave != claveAnterior)
+        {
+            var anterior = bandeja.Icon;
+            bandeja.Icon = IconoBandeja.Crear(ficha, color, lectura, ahora);
+            anterior?.Dispose();
+            claveAnterior = clave;
+        }
+        string texto = $"{ficha.Nombre} · {lectura.Valor}\n{lectura.Detalle}";
+        bandeja.Text = texto[..Math.Min(texto.Length, 127)];
+        bandeja.Visible = true;
+    }
+
+    public void Dispose()
+    {
+        bandeja.Visible = false;
+        var icono = bandeja.Icon;
+        bandeja.ContextMenuStrip = null;
+        bandeja.Dispose();
+        icono?.Dispose();
+    }
+}

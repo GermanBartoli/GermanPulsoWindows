@@ -40,7 +40,7 @@ public class Panel
     public DisenoBloqueo Diseno { get; set; } = new();
     public bool FondoAutomatico { get; set; }
     public bool Hora24 { get; set; } = true;
-    public string Bandeja { get; set; } = "reloj";
+    public HashSet<string> IconosBandeja { get; set; } = ["reloj"];
     public string Bloqueo { get; set; } = "fecha";
     public Dictionary<string, Preferencias> Widgets { get; set; } = new();
     public Preferencias Opciones(string id)
@@ -50,7 +50,17 @@ public class Panel
     }
     public static Panel Cargar()
     {
-        try { return JsonSerializer.Deserialize<Panel>(File.ReadAllText(Ruta)) ?? new(); }
+        try
+        {
+            using var documento = JsonDocument.Parse(File.ReadAllText(Ruta));
+            var panel = documento.RootElement.Deserialize<Panel>() ?? new();
+            if (!documento.RootElement.TryGetProperty(nameof(IconosBandeja), out _) &&
+                documento.RootElement.TryGetProperty("Bandeja", out var anterior) && anterior.ValueKind == JsonValueKind.String)
+                panel.IconosBandeja = [anterior.GetString()!];
+            panel.IconosBandeja ??= [];
+            panel.IconosBandeja.IntersectWith(Catalogo.Select(f => f.Id));
+            return panel;
+        }
         catch (FileNotFoundException) { return new(); }
         catch (DirectoryNotFoundException) { return new(); }
         catch (JsonException) { return new(); }
