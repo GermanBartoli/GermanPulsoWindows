@@ -16,11 +16,12 @@ internal static class CuotaCodex
     static readonly object control = new();
     static DateTime proxima;
     static bool consultando;
-    static Lectura? ultima;
+    sealed record Limite(int Queda, string Periodo, DateTimeOffset? Reinicio, string Texto);
+    static List<Limite>? ultima;
     static DateTime obtenida;
     static string? error;
 
-    public static Lectura Leer()
+    public static Lectura Leer(string tipo, DateTimeOffset ahora)
     {
         lock (control)
         {
@@ -30,7 +31,13 @@ internal static class CuotaCodex
                 _ = Task.Run(Actualizar);
             }
             if (ultima is null) return new("—", error ?? "Consultando tu cuota…");
-            return error is null ? ultima : ultima with { Detalle = $"Sin actualizar desde {obtenida:dd/MM HH:mm} · {ultima.Detalle}" };
+            if (ultima.Count==0) return new("—","Codex no informó límites para esta cuenta.");
+            var limites=tipo=="semanal" ? ultima.Where(v=>v.Periodo=="Semanal").ToList() : ultima;
+            if(limites.Count==0) return new("—","Codex no informó la cuota semanal.");
+            var detalle=string.Join("\n",limites.Select(v => tipo=="restante" && v.Reinicio is DateTimeOffset fin
+                ? v.Texto+" · "+(fin<=ahora ? "Esperando renovación" : "Faltan "+TiposWidget.Restante(fin-ahora)) : v.Texto));
+            if(error!=null) detalle=$"Sin actualizar desde {obtenida:dd/MM HH:mm} · {detalle}";
+            return new($"{limites.Min(v=>v.Queda)} % libre",detalle);
         }
     }
 
@@ -51,7 +58,7 @@ internal static class CuotaCodex
         }
     }
 
-    static async Task<Lectura> Consultar()
+    static async Task<List<Limite>> Consultar()
     {
         var paquete = new PackageManager().FindPackagesForUser("", "OpenAI.Codex_2p2nqsd0c76g0").FirstOrDefault();
         string? ejecutable = paquete is null ? null : Path.Combine(paquete.InstalledLocation.Path, "app", "resources", "codex.exe");
@@ -73,7 +80,7 @@ internal static class CuotaCodex
             var respuesta = await Respuesta(proceso, 2, plazo.Token);
             var cuota = respuesta.TryGetProperty("rateLimitsByLimitId", out var grupos) && grupos.ValueKind == JsonValueKind.Object && grupos.TryGetProperty("codex", out var codex)
                 ? codex : respuesta.GetProperty("rateLimits");
-            var ventanas = new List<(int Queda, string Texto)>();
+            var ventanas = new List<Limite>();
             foreach (var nombre in new[] { "primary", "secondary" })
             {
                 if (!cuota.TryGetProperty(nombre, out var ventana) || ventana.ValueKind != JsonValueKind.Object ||
@@ -81,12 +88,12 @@ internal static class CuotaCodex
                 int queda = Math.Clamp(100 - usado, 0, 100);
                 string periodo = ventana.TryGetProperty("windowDurationMins", out var d) && d.ValueKind == JsonValueKind.Number
                     ? d.GetInt32() switch { 10080 => "Semanal", 300 => "5 h", var minutos => $"{minutos} min" } : "Cuota";
-                string reinicio = ventana.TryGetProperty("resetsAt", out var r) && r.ValueKind == JsonValueKind.Number
-                    ? DateTimeOffset.FromUnixTimeSeconds(r.GetInt64()).LocalDateTime.ToString("dd/MM HH:mm", CultureInfo.InvariantCulture) : "sin fecha";
-                ventanas.Add((queda, $"{periodo}: {queda} % libre, {usado} % usado · reinicia {reinicio}"));
+                DateTimeOffset? fin = ventana.TryGetProperty("resetsAt", out var r) && r.ValueKind == JsonValueKind.Number
+                    ? DateTimeOffset.FromUnixTimeSeconds(r.GetInt64()) : null;
+                string reinicio=fin?.LocalDateTime.ToString("dd/MM HH:mm", CultureInfo.InvariantCulture) ?? "sin fecha";
+                ventanas.Add(new(queda,periodo,fin,$"{periodo}: {queda} % libre, {usado} % usado · reinicia {reinicio}"));
             }
-            if (ventanas.Count == 0) return new("—", "Codex no informó límites para esta cuenta.");
-            return new($"{ventanas.Min(v => v.Queda)} % libre", string.Join("\n", ventanas.Select(v => v.Texto)));
+            return ventanas;
         }
         finally
         {

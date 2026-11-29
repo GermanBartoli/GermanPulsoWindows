@@ -1,0 +1,32 @@
+using System;
+using System.Collections.Generic;
+
+namespace GermanPulso;
+
+internal sealed record TiposWidget(string Id, string Nombre)
+{
+    internal static IEnumerable<TiposWidget> De(string id)
+    {
+        yield return new("clasico","Clásico");
+        yield return new("compacto","Solo el valor");
+        yield return id switch {
+            "codex" => new("restante","Tiempo hasta el reinicio"),
+            "reloj" => new("segundos","Hora con segundos y fecha"),
+            "fecha" => new("semana","Semana del año"),
+            "nota" => new("extension","Nota con contador de caracteres"),
+            "cuenta" => new("restante","Tiempo hasta el evento"),
+            "ram" => new("libre","Memoria disponible"),
+            "disco" => new("ocupado","Porcentaje ocupado"),
+            _ => new("fahrenheit","Fahrenheit y Celsius")
+        };
+        if(id=="codex") yield return new("semanal","Cuota semanal");
+    }
+    internal static string Restante(TimeSpan plazo)
+    {
+        if(plazo<=TimeSpan.Zero) return "Finalizado";
+        var t=TimeSpan.FromMinutes(Math.Ceiling(plazo.TotalMinutes));
+        if(t.Days>0) return $"{t.Days} d {t.Hours} h {t.Minutes} min";
+        if(t.Hours>0) return $"{t.Hours} h {t.Minutes} min";
+        return $"{t.Minutes} min";
+    }
+}

@@ -17,7 +17,7 @@ public sealed class Tarjeta : IWidgetProvider
     internal static string Plantilla(Panel modelo, DateTime ahora)
     {
         var ficha=Panel.Catalogo.FirstOrDefault(f => f.Id == modelo.Bloqueo) ?? Panel.Catalogo[1];
-        var lectura=modelo.Leer(ficha.Id,ahora);
+        var lectura=modelo.LeerTarjeta(ficha.Id,ahora,true);
         return JsonSerializer.Serialize(new {
             type="AdaptiveCard", version="1.5",
             body=new object[] {

@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$Paquete=(Join-Path $PSScriptRoot 'GermanPulso-1.4.1-x64.msix'))
+param([string]$Paquete=(Join-Path $PSScriptRoot 'GermanPulso-1.5.0-x64.msix'))
 $ErrorActionPreference='Stop'
 $Paquete=(Resolve-Path -LiteralPath $Paquete).Path
 # El paquete privado sin firma requiere una consola elevada en Windows 11.

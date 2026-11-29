@@ -14,6 +14,8 @@ public sealed record DisenoBloqueo(double X = 0.61, double Base = 0.93, double E
 public class Preferencias
 {
     public string Acento { get; set; } = "";
+    public string TipoEscritorio { get; set; } = "clasico";
+    public string TipoBloqueo { get; set; } = "clasico";
     public bool Escritorio { get; set; }
     public bool Encima { get; set; }
     public double? X { get; set; }
@@ -80,27 +82,50 @@ public class Panel
         finally { File.Delete(temporal); }
     }
     public string Color(Ficha ficha) => Colores.Contains(Opciones(ficha.Id).Acento) ? Opciones(ficha.Id).Acento : ficha.Color;
-    public Lectura Leer(string id, DateTime ahora)
+    public Lectura LeerTarjeta(string id, DateTime ahora, bool bloqueo=false)
+    {
+        var opciones=Opciones(id);
+        return Leer(id, ahora, bloqueo ? opciones.TipoBloqueo : opciones.TipoEscritorio);
+    }
+    public Lectura Leer(string id, DateTime ahora, string tipo="clasico")
+    {
+        var lectura=LeerContenido(id,ahora,tipo);
+        return tipo=="compacto" && lectura.Valor!="—" && lectura.Valor!="Sin datos" ? lectura with { Detalle="" } : lectura;
+    }
+    Lectura LeerContenido(string id, DateTime ahora, string tipo)
     {
         switch (id)
         {
-            case "temp-cpu": case "temp-gpu": case "temp-ram": return Temperaturas.Leer(id);
-            case "codex": return CuotaCodex.Leer();
+            case "temp-cpu": case "temp-gpu": case "temp-ram": {
+                var lectura=Temperaturas.Leer(id);
+                if(tipo=="fahrenheit" && int.TryParse(lectura.Valor.Split(' ')[0],out int grados))
+                    return new($"{grados*1.8+32:0} °F", $"{lectura.Valor} · {lectura.Detalle}");
+                return lectura;
+            }
+            case "codex": return CuotaCodex.Leer(tipo, new DateTimeOffset(ahora));
+            case "reloj" when tipo=="segundos": return new(ahora.ToString(Hora24 ? "HH:mm:ss" : "hh:mm:ss tt", Cultura), ahora.ToString("dddd d MMMM", Cultura));
             case "reloj": return new(ahora.ToString(Hora24 ? "HH:mm" : "hh:mm tt", Cultura), "Hora local");
+            case "fecha" when tipo=="semana": return new($"Semana {ISOWeek.GetWeekOfYear(ahora)}", ahora.ToString("dddd d 'de' MMMM 'de' yyyy", Cultura));
             case "fecha": return new(ahora.ToString("d 'de' MMMM", Cultura), Cultura.TextInfo.ToTitleCase(ahora.ToString("dddd", Cultura)));
+            case "nota" when tipo=="extension": return new(string.IsNullOrWhiteSpace(Nota) ? "Sin nota" : Nota, $"{Nota.Length} de 140 caracteres");
             case "nota": return new(string.IsNullOrWhiteSpace(Nota) ? "Sin nota" : Nota, "Nota personal");
             case "cuenta":
                 var dias = (Fecha.Date - ahora.Date).Days;
+                if(tipo=="restante") return new(TiposWidget.Restante(Fecha.Date-ahora), $"{Evento} · {Fecha:dd/MM/yyyy}");
                 return new(dias == 0 ? "Hoy" : dias == 1 ? "Mañana" : dias < 0 ? "Finalizado" : $"{dias} días", Evento);
             case "ram":
                 var memoria = new Memoria { Longitud = (uint)Marshal.SizeOf<Memoria>() };
                 if (GlobalMemoryStatusEx(ref memoria))
+                {
+                    if(tipo=="libre") return new($"{memoria.Libre/1073741824d:N1} GB libres", $"{memoria.Carga} % en uso");
                     return new($"{memoria.Carga} %", $"{(memoria.Total - memoria.Libre) / 1073741824d:N1} de {memoria.Total / 1073741824d:N1} GB en uso");
+                }
                 break;
             case "disco":
                 try
                 {
                     var disco = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!);
+                    if(tipo=="ocupado") return new($"{100d*(disco.TotalSize-disco.TotalFreeSpace)/disco.TotalSize:N0} % usado", $"{disco.AvailableFreeSpace/1073741824d:N0} GB disponibles en {disco.Name}");
                     return new($"{disco.AvailableFreeSpace / 1073741824d:N0} GB", $"Libres en {disco.Name} · {disco.TotalSize / 1073741824d:N0} GB totales");
                 }
                 catch (IOException) { }

@@ -68,10 +68,11 @@ public partial class Ventana : Window
         Mostrar(pagina);
         reloj.Tick += async (_, _) => {
             Refrescar();
+            reloj.Interval=TimeSpan.FromSeconds(modelo.Opciones("reloj").TipoEscritorio=="segundos" ? 1 : 3);
             if(!IsEnabled || !modelo.FondoAutomatico || aplicandoFondo || DateTime.Now < siguienteFondo) return;
             siguienteFondo=DateTime.Now.AddMinutes(1);
             var ficha=Panel.Catalogo.First(f => f.Id == modelo.Bloqueo);
-            string clave=ficha.Id+modelo.Color(ficha)+modelo.Leer(ficha.Id,DateTime.Now);
+            string clave=ficha.Id+modelo.Color(ficha)+modelo.LeerTarjeta(ficha.Id,DateTime.Now,true);
             if(clave == ultimaLectura) return;
             aplicandoFondo=true;
             try {
@@ -175,13 +176,18 @@ public partial class Ventana : Window
         columna.Children.Add(valor);
         var detalle=Texto("",12,"#B8C4C8"); detalle.TextTrimming=TextTrimming.CharacterEllipsis; detalle.TextWrapping=f.Id == "codex" ? TextWrapping.Wrap : TextWrapping.NoWrap;
         columna.Children.Add(detalle);
-        actualizaciones.Add(() => { var lectura=modelo.Leer(f.Id,DateTime.Now); valor.Text=lectura.Valor; detalle.Text=lectura.Detalle; });
+        actualizaciones.Add(() => { var lectura=modelo.LeerTarjeta(f.Id,DateTime.Now); valor.Text=lectura.Valor; detalle.Text=lectura.Detalle; });
         var pie=new DockPanel { Margin=new Thickness(0,18,0,0) };
         var accion=Boton(escritorio ? modelo.Opciones(f.Id).Escritorio ? "Quitar" : "Agregar" : "Editar", () => {
             if(escritorio) Alternar(f); else Editar(f);
         });
         AutomationProperties.SetName(accion,$"{accion.Content} {f.Nombre}");
         accion.Margin=new Thickness(4,0,0,0); DockPanel.SetDock(accion,Dock.Right); pie.Children.Add(accion);
+        if(escritorio)
+        {
+            var editar=Boton("Editar",()=>Editar(f)); AutomationProperties.SetName(editar,$"Editar {f.Nombre}");
+            DockPanel.SetDock(editar,Dock.Right); pie.Children.Add(editar);
+        }
         if (escritorio && modelo.Opciones(f.Id).Escritorio)
         {
             var ubicar=Boton("Ubicar", () => { if (flotantes.TryGetValue(f.Id,out var ventana)) Ubicar(ventana,true); });
@@ -192,9 +198,9 @@ public partial class Ventana : Window
         columna.Children.Add(pie);
         var caja=Caja(columna); caja.Margin=new Thickness(0,0,10,10); return caja;
     }
-    void Editar(Ficha f)
+    void Editar(Ficha f, bool bloqueo=false)
     {
-        var dialogo=new Editor(modelo,f) { Owner=this };
+        var dialogo=new Editor(modelo,f,bloqueo) { Owner=this };
         if(dialogo.ShowDialog() == true)
         {
             if(modelo.Opciones(f.Id).Escritorio && !flotantes.ContainsKey(f.Id)) CrearFlotante(f);
@@ -288,10 +294,11 @@ public partial class Ventana : Window
         var detalle=Texto("",14,"#B8C4C8"); columna.Children.Add(detalle);
         actualizaciones.Add(() => {
             var ficha=Panel.Catalogo.FirstOrDefault(x => x.Id == modelo.Bloqueo) ?? Panel.Catalogo[1];
-            var lectura=modelo.Leer(ficha.Id,DateTime.Now);
+            var lectura=modelo.LeerTarjeta(ficha.Id,DateTime.Now,true);
             vista.Text=lectura.Valor; vista.Foreground=Pincel(modelo.Color(ficha)); detalle.Text=lectura.Detalle;
         });
         lista.SelectionChanged+=(_,_) => { if(lista.SelectedValue is string id) { modelo.Bloqueo=id; Guardar(); } };
+        columna.Children.Add(Boton("Editar widget de bloqueo…",()=>Editar(Panel.Catalogo.First(f=>f.Id==modelo.Bloqueo),true)));
         var guia=Texto("En Configuración de Windows, abrí los widgets de pantalla de bloqueo, elegí Agregar widget y seleccioná Germán Pulso. El contenido elegido será visible con el equipo bloqueado.",14,"#BDC8CE");
         guia.Margin=new Thickness(0,20,0,12); columna.Children.Add(guia);
         var abrir=Boton("Abrir configuración de bloqueo",() => Process.Start(new ProcessStartInfo("ms-settings:lockscreen") { UseShellExecute=true }));

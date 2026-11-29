@@ -45,7 +45,7 @@ public sealed class Flotante : Window
     public void Actualizar()
     {
         var p=modelo.Opciones(ficha.Id); Width=p.Ancho; Topmost=p.Encima;
-        var lectura=modelo.Leer(ficha.Id,DateTime.Now);
+        var lectura=modelo.LeerTarjeta(ficha.Id,DateTime.Now);
         valor.Text=lectura.Valor; valor.Foreground=Ventana.Pincel(modelo.Color(ficha)); detalle.Text=lectura.Detalle;
     }
     [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr ventana,uint opciones);

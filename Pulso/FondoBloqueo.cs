@@ -124,7 +124,7 @@ internal sealed class FondoBloqueo : Window
 
     static Border CrearTarjeta(Panel panel,Ficha ficha,DisenoBloqueo estilo,Canvas escena)
     {
-        var lectura=panel.Leer(ficha.Id,DateTime.Now);
+        var lectura=panel.LeerTarjeta(ficha.Id,DateTime.Now,true);
         double escala=Math.Min(escena.Width/1600,escena.Height/900)*Math.Clamp(estilo.Escala,.7,1.6);
         var pila=new StackPanel();
         if(estilo.Titulo) pila.Children.Add(Ventana.Texto(ficha.Nombre,15*escala,"#DAE1E5"));
