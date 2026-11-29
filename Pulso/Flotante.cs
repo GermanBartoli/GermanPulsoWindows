@@ -44,9 +44,20 @@ public sealed class Flotante : Window
             DragMove(); p.X=Left; p.Y=Top; movido();
         };
     }
+    internal IntPtr Handle => new WindowInteropHelper(this).Handle;
+
+    internal void ActualizarOrden(bool escritorio, IntPtr activa)
+    {
+        bool encima = modelo.Opciones(ficha.Id).Encima || escritorio;
+        if (Topmost == encima) return;
+        Topmost = encima;
+        if (!encima && Handle != IntPtr.Zero && Handle != activa)
+            EscritorioWindows.ColocarDetras(Handle, activa);
+    }
+
     public void Actualizar()
     {
-        var p=modelo.Opciones(ficha.Id); Width=p.Ancho; Topmost=p.Encima;
+        var p=modelo.Opciones(ficha.Id); Width=p.Ancho;
         var lectura=modelo.LeerTarjeta(ficha.Id,DateTime.Now);
         titulo.Visibility=lectura.SoloTexto ? Visibility.Collapsed : Visibility.Visible;
         detalle.Visibility=lectura.Detalle.Length==0 ? Visibility.Collapsed : Visibility.Visible;

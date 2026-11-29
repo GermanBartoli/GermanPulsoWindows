@@ -19,6 +19,8 @@ public partial class Ventana : Window
     readonly Dictionary<string, Flotante> flotantes = new();
     readonly List<Action> actualizaciones = new();
     readonly Dictionary<string, IndicadorBandeja> indicadores = new();
+    readonly EscritorioWindows escritorioWindows;
+    bool viendoEscritorio;
     readonly Forms.NotifyIcon principal = new();
     WindowState estadoAnterior = WindowState.Normal;
     readonly Forms.ContextMenuStrip menuBandeja = new();
@@ -95,7 +97,18 @@ public partial class Ventana : Window
                 if(pagina=="Bloqueo") Mostrar(pagina);
             } finally { aplicandoFondo=false; }
         };
+        escritorioWindows = new EscritorioWindows(() => Dispatcher.BeginInvoke(ActualizarOrden));
         reloj.Start();
+    }
+    void ActualizarOrden()
+    {
+        if (salir || flotantes.Count == 0) return;
+        var activa = EscritorioWindows.GetForegroundWindow();
+        if (activa == IntPtr.Zero) return;
+        // Al arrastrar un widget el foco pasa al propio widget.
+        if (!flotantes.Values.Any(f => f.Handle == activa))
+            viendoEscritorio = EscritorioWindows.EstaActivo(activa);
+        foreach (var flotante in flotantes.Values) flotante.ActualizarOrden(viendoEscritorio, activa);
     }
     void AlternarPanel()
     {
@@ -105,7 +118,7 @@ public partial class Ventana : Window
     internal void Abrir() { Show(); if (WindowState == WindowState.Minimized) WindowState=estadoAnterior; Activate(); }
     void Salir()
     {
-        salir=true; reloj.Stop();
+        salir=true; reloj.Stop(); escritorioWindows.Dispose();
         foreach (var f in flotantes.Values) f.Close();
         foreach (var indicador in indicadores.Values) indicador.Dispose();
         var icono=principal.Icon; principal.Dispose(); icono?.Dispose();
@@ -122,6 +135,7 @@ public partial class Ventana : Window
     internal void Guardar() { modelo.Guardar(); Refrescar(); }
     void Refrescar()
     {
+        ActualizarOrden();
         foreach (var actualizar in actualizaciones) actualizar();
         foreach (var f in flotantes.Values) f.Actualizar();
         foreach (var ficha in Panel.Catalogo)
