@@ -60,7 +60,11 @@ public partial class Ventana : Window
         menuBandeja.Items.Add("Widgets de escritorio", null, (_, _) => { Abrir(); Mostrar("Escritorio"); });
         menuBandeja.Items.Add("Configurar bandeja", null, (_, _) => { Abrir(); Mostrar("Bandeja"); });
         menuBandeja.Items.Add("Salir", null, (_, _) => Salir());
-        foreach (var f in Panel.Catalogo.Where(f => modelo.Opciones(f.Id).Escritorio)) CrearFlotante(f);
+        Loaded += (_, _) => {
+            foreach (var f in Panel.Catalogo.Where(f => modelo.Opciones(f.Id).Escritorio)
+                         .OrderByDescending(f => modelo.Opciones(f.Id).X.HasValue && modelo.Opciones(f.Id).Y.HasValue))
+                CrearFlotante(f);
+        };
         Mostrar(pagina);
         reloj.Tick += async (_, _) => {
             Refrescar();
@@ -157,11 +161,16 @@ public partial class Ventana : Window
     Border Tarjeta(Ficha f, bool escritorio)
     {
         var columna=new StackPanel();
-        var cabecera=new DockPanel();
-        var icono=Texto(f.Icono,20,modelo.Color(f)); icono.FontFamily=new FontFamily("Segoe Fluent Icons"); icono.Margin=new Thickness(0,0,10,0);
-        cabecera.Children.Add(icono);
-        cabecera.Children.Add(Texto(f.Grupo,11,"#B8C4C8"));
-        columna.Children.Add(cabecera);
+        bool termico = f.Id.StartsWith("temp-");
+        if (termico) columna.Children.Add(CabeceraTermica.Crear(f,modelo.Color(f),16));
+        else
+        {
+            var cabecera=new DockPanel();
+            var icono=Texto(f.Icono,20,modelo.Color(f)); icono.FontFamily=new FontFamily("Segoe Fluent Icons"); icono.Margin=new Thickness(0,0,10,0);
+            cabecera.Children.Add(icono);
+            cabecera.Children.Add(Texto(f.Grupo,11,"#B8C4C8"));
+            columna.Children.Add(cabecera);
+        }
         var valor=Texto("",27,modelo.Color(f)); valor.FontWeight=FontWeights.SemiBold; valor.Height=41; valor.TextTrimming=TextTrimming.CharacterEllipsis; valor.TextWrapping=TextWrapping.NoWrap; valor.Margin=new Thickness(0,14,0,0);
         columna.Children.Add(valor);
         var detalle=Texto("",12,"#B8C4C8"); detalle.TextTrimming=TextTrimming.CharacterEllipsis; detalle.TextWrapping=f.Id == "codex" ? TextWrapping.Wrap : TextWrapping.NoWrap;
@@ -173,7 +182,14 @@ public partial class Ventana : Window
         });
         AutomationProperties.SetName(accion,$"{accion.Content} {f.Nombre}");
         accion.Margin=new Thickness(4,0,0,0); DockPanel.SetDock(accion,Dock.Right); pie.Children.Add(accion);
-        var nombre=Texto(f.Nombre,14); nombre.VerticalAlignment=VerticalAlignment.Center; pie.Children.Add(nombre); columna.Children.Add(pie);
+        if (escritorio && modelo.Opciones(f.Id).Escritorio)
+        {
+            var ubicar=Boton("Ubicar", () => { if (flotantes.TryGetValue(f.Id,out var ventana)) Ubicar(ventana,true); });
+            AutomationProperties.SetName(ubicar,$"Ubicar {f.Nombre}");
+            DockPanel.SetDock(ubicar,Dock.Right); pie.Children.Add(ubicar);
+        }
+        if (!termico) { var nombre=Texto(f.Nombre,14); nombre.VerticalAlignment=VerticalAlignment.Center; pie.Children.Add(nombre); }
+        columna.Children.Add(pie);
         var caja=Caja(columna); caja.Margin=new Thickness(0,0,10,10); return caja;
     }
     void Editar(Ficha f)
@@ -189,7 +205,46 @@ public partial class Ventana : Window
     void CrearFlotante(Ficha f)
     {
         var ventana=new Flotante(modelo,f,() => modelo.Guardar(),() => Alternar(f),() => { Abrir(); Editar(f); });
-        flotantes[f.Id]=ventana; ventana.Show(); ventana.Actualizar();
+        flotantes[f.Id]=ventana; ventana.Actualizar(); ventana.Show(); ventana.UpdateLayout();
+        var p=modelo.Opciones(f.Id);
+        if (!p.X.HasValue || !p.Y.HasValue) Ubicar(ventana,false);
+    }
+    void Ubicar(Flotante ventana, bool recordar)
+    {
+        var area=SystemParameters.WorkArea;
+        double ancho=ventana.ActualWidth, alto=ventana.ActualHeight;
+        var ocupados=flotantes.Values.Where(v => v!=ventana && v.IsVisible)
+            .Select(v => new Rect(v.Left,v.Top,v.ActualWidth,v.ActualHeight)).ToList();
+        if (IsVisible && WindowState!=WindowState.Minimized)
+        {
+            var marco=WindowState==WindowState.Maximized ? area : new Rect(Left,Top,ActualWidth,ActualHeight);
+            ocupados.Add(marco);
+        }
+        var mejor=new Point(Math.Max(area.Left,area.Right-ancho-18),area.Top+18);
+        double minimo=double.MaxValue;
+        for (double x=mejor.X; x>=area.Left; x-=ancho+10)
+        {
+            for (double y=area.Top+18; y+alto<=area.Bottom; y+=alto+10)
+            {
+                var candidato=new Rect(x,y,ancho,alto);
+                double solapamiento=0;
+                foreach (var ocupado in ocupados)
+                {
+                    var interseccion=Rect.Intersect(candidato,ocupado);
+                    if (!interseccion.IsEmpty) solapamiento+=interseccion.Width*interseccion.Height;
+                }
+                if (solapamiento<minimo) { minimo=solapamiento; mejor=new Point(x,y); }
+                if (minimo==0) break;
+            }
+            if (minimo==0) break;
+        }
+        ventana.Left=mejor.X; ventana.Top=mejor.Y;
+        ventana.Activate();
+        if (recordar)
+        {
+            var p=modelo.Opciones(flotantes.First(par => par.Value==ventana).Key);
+            p.X=ventana.Left; p.Y=ventana.Top; modelo.Guardar();
+        }
     }
     void Alternar(Ficha f)
     {

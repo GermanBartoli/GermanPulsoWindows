@@ -7,7 +7,7 @@
       <TextBlock Text="Pulso" FontWeight="SemiBold" FontSize="28" Margin="10,0,0,0"/></StackPanel>
      <TextBlock Text="Germán Pulso para Windows" Foreground="#A8B2B7" FontSize="12" Margin="0,9,0,0"/>
     </StackPanel>
-    <TextBlock DockPanel.Dock="Bottom" Text="Versión 1.4.0" Foreground="#9CA6AC" Margin="8"/>
+    <TextBlock DockPanel.Dock="Bottom" Text="Versión 1.4.1" Foreground="#9CA6AC" Margin="8"/>
     <StackPanel x:Name="Navegacion"/>
    </DockPanel>
   </Border>

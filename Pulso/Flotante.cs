@@ -22,11 +22,10 @@ public sealed class Flotante : Window
         SizeToContent=SizeToContent.Height;
         var p=modelo.Opciones(ficha.Id); Width=p.Ancho;
         var area=SystemParameters.WorkArea;
-        int indice=Array.IndexOf(Panel.Catalogo,ficha);
-        Left=p.X ?? area.Right-Width-20-(indice/3)*(Width+10);
-        Top=p.Y ?? area.Top+26+(indice%3)*152;
+        Left=p.X ?? area.Right-Width-20;
+        Top=p.Y ?? area.Top+20;
         var pila=new StackPanel();
-        pila.Children.Add(Ventana.Texto(ficha.Nombre,13)); valor.FontWeight=FontWeights.SemiBold; valor.MaxHeight=120;
+        pila.Children.Add(ficha.Id.StartsWith("temp-") ? CabeceraTermica.Crear(ficha,modelo.Color(ficha),13) : Ventana.Texto(ficha.Nombre,13)); valor.FontWeight=FontWeights.SemiBold; valor.MaxHeight=120;
         pila.Children.Add(valor); pila.Children.Add(detalle); Content=Ventana.Caja(pila,"#182024");
         var menu=new ContextMenu();
         foreach(var (nombre,accion) in new[]{("Editar widget",editar),("Quitar del escritorio",quitar)})

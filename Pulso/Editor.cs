@@ -37,7 +37,7 @@ public sealed class Editor : Window
         });
         guardar.IsDefault=true; acciones.Children.Add(guardar);
         raiz.Children.Add(new ScrollViewer { Content=formulario, VerticalScrollBarVisibility=ScrollBarVisibility.Auto });
-        formulario.Children.Add(Ventana.Texto(ficha.Nombre,28));
+        formulario.Children.Add(ficha.Id.StartsWith("temp-") ? CabeceraTermica.Crear(ficha,color,22) : Ventana.Texto(ficha.Nombre,28));
         vista=Ventana.Texto(modelo.Leer(ficha.Id,DateTime.Now).Valor,23,color); vista.MaxHeight=100;
         var caja=Ventana.Caja(vista); caja.Margin=new Thickness(0,12,8,4); formulario.Children.Add(caja);
         Etiqueta("Color de acento");
