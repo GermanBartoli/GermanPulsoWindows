@@ -9,7 +9,7 @@ Panel de widgets personales para Windows 11 x64, escrito en C# con .NET 10, WPF 
 - **Escritorio** agrega ventanas flotantes independientes. Arrastralas para ubicarlas, hacé doble clic para editarlas o usá el menú contextual para quitarlas. La app recuerda sus posiciones, su ancho y la opción de mantenerlas sobre otras ventanas.
 - **Bandeja** permite elegir el ícono y la información que aparece al pasar el puntero. Un clic abre el panel. Cuando la bandeja está activa, cerrar el panel lo oculta. Elegí **Salir** desde el menú contextual para cerrar Pulso.
 - **Bloqueo** elige el contenido de la tarjeta pequeña. Abrí **Configuración → Personalización → Pantalla de bloqueo → Widgets → Agregar widget** y seleccioná **Germán Pulso** si aparece en el catálogo del equipo. La fijación la administra Windows.
-- Si el selector de Windows no ofrece la tarjeta, **Vista previa como fondo…** permite revisar tu foto original con el widget superpuesto y aplicarla al bloqueo. Podés activar la actualización por minuto mientras la app esté abierta y detenerla desde **Bloqueo**. Para volver a tu imagen anterior, elegila desde Personalización.
+- Si el selector de Windows no ofrece la tarjeta, **Editar diseño del bloqueo…** permite arrastrar la tarjeta sobre tu foto original, ubicarla a la izquierda o derecha del clima, ajustar el tamaño y elegir si se muestran el título y el detalle. Presioná **Aplicar a mi bloqueo** para guardar el diseño. Las posiciones junto al clima son aproximadas y podés afinarlas con las flechas al seleccionar la tarjeta. Podés activar la actualización por minuto mientras la app esté abierta y detenerla desde **Bloqueo**. Para volver a tu imagen anterior, elegila desde Personalización.
 
 ## Instalar
 

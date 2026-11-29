@@ -10,6 +10,7 @@ namespace GermanPulso;
 
 public record Ficha(string Id, string Nombre, string Grupo, string Icono, string Color);
 public record Lectura(string Valor, string Detalle);
+public sealed record DisenoBloqueo(double X = 0.61, double Base = 0.93, double Escala = 1, bool Titulo = true, bool Detalle = true);
 public class Preferencias
 {
     public string Acento { get; set; } = "";
@@ -36,6 +37,7 @@ public class Panel
     public string Nota { get; set; } = "";
     public string Evento { get; set; } = "Mi evento";
     public DateTime Fecha { get; set; } = DateTime.Today.AddDays(7);
+    public DisenoBloqueo Diseno { get; set; } = new();
     public bool FondoAutomatico { get; set; }
     public bool Hora24 { get; set; } = true;
     public string Bandeja { get; set; } = "reloj";

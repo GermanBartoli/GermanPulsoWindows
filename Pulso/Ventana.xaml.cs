@@ -65,7 +65,7 @@ public partial class Ventana : Window
         Mostrar(pagina);
         reloj.Tick += async (_, _) => {
             Refrescar();
-            if(!modelo.FondoAutomatico || aplicandoFondo || DateTime.Now < siguienteFondo) return;
+            if(!IsEnabled || !modelo.FondoAutomatico || aplicandoFondo || DateTime.Now < siguienteFondo) return;
             siguienteFondo=DateTime.Now.AddMinutes(1);
             var ficha=Panel.Catalogo.First(f => f.Id == modelo.Bloqueo);
             string clave=ficha.Id+modelo.Color(ficha)+modelo.Leer(ficha.Id,DateTime.Now);
@@ -206,7 +206,7 @@ public partial class Ventana : Window
             guia.Margin=new Thickness(0,20,0,12); columna.Children.Add(guia);
             var abrir=Boton("Abrir configuración de bloqueo",() => Process.Start(new ProcessStartInfo("ms-settings:lockscreen") { UseShellExecute=true }));
             abrir.HorizontalAlignment=HorizontalAlignment.Left; columna.Children.Add(abrir);
-            var fondo=Boton("Vista previa como fondo…",() => {
+            var fondo=Boton("Editar diseño del bloqueo…",() => {
                 var seleccion=Panel.Catalogo.First(f => f.Id == modelo.Bloqueo);
                 try { FondoBloqueo.ConservarFoto(); }
                 catch(Exception ex) { MessageBox.Show(this,$"No se pudo recuperar tu foto de bloqueo. {ex.Message}"); return; }

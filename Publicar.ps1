@@ -14,7 +14,7 @@ $kits = Join-Path $env:USERPROFILE '.nuget/packages/microsoft.windows.sdk.buildt
 $makeAppx = Get-ChildItem -LiteralPath $kits -Filter makeappx.exe -Recurse |
     Where-Object { $_.Directory.Name -eq 'x64' } | Sort-Object FullName -Descending | Select-Object -First 1
 if (!$makeAppx) { throw 'Instalá Microsoft.Windows.SDK.BuildTools para generar el MSIX.' }
-$paquete = Join-Path (Split-Path $Destino) 'GermanPulso-1.1.0-x64.msix'
+$paquete = Join-Path (Split-Path $Destino) 'GermanPulso-1.2.0-x64.msix'
 & $makeAppx.FullName pack /d $Destino /p $paquete /o | Select-Object -Last 2
 if ($LASTEXITCODE -ne 0) { throw 'Falló la generación del MSIX.' }
 Get-FileHash -LiteralPath $paquete
