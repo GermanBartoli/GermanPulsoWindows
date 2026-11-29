@@ -27,8 +27,8 @@ internal static class IconoBandeja
         }
         else
         {
-            bool numero=ficha.Id is "fecha" or "ram";
-            string texto=ficha.Id switch { "fecha" => ahora.Day.ToString(), "ram" => lectura.Valor.Split(' ')[0], _ => ficha.Icono };
+            bool numero=ficha.Id is "fecha" or "ram" or "codex";
+            string texto=ficha.Id switch { "fecha" => ahora.Day.ToString(), "ram" or "codex" => lectura.Valor.Split(' ')[0], _ => ficha.Icono };
             using var fuente=new Font(numero ? "Segoe UI" : "Segoe Fluent Icons",numero ? 23 : 24,numero ? FontStyle.Bold : FontStyle.Regular,GraphicsUnit.Pixel);
             using var formato=new StringFormat { Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center };
             g.DrawString(texto,fuente,tinta,new RectangleF(0,0,48,48),formato);

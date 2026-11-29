@@ -1,10 +1,11 @@
 # Germán Pulso para Windows
 
-Panel de widgets personales para Windows 11 x64, escrito en C# con .NET 10, WPF y Windows App SDK. La app funciona con datos locales.
+Panel de widgets personales para Windows 11 x64, escrito en C# con .NET 10, WPF y Windows App SDK. La app usa datos del equipo y consulta la cuota con la sesión local de Codex.
 
 ## Usar la app
 
-- **Mis widgets** reúne reloj, calendario, memoria RAM, almacenamiento del disco del sistema, nota y cuenta regresiva. En **Editar** podés cambiar el acento de cada widget, el formato del reloj, el texto de la nota o la fecha del evento.
+- **Mis widgets** reúne consumo de Codex, reloj, calendario, memoria RAM, almacenamiento del disco del sistema, nota y cuenta regresiva. En **Editar** podés cambiar el acento de cada widget, el formato del reloj, el texto de la nota o la fecha del evento.
+- **Consumo de Codex** consulta cada cinco minutos el porcentaje disponible, el consumido y el próximo reinicio de las ventanas que informa Codex. El indicador principal muestra el menor porcentaje disponible, como en Pulso de Germán para Android. Requiere la app de Codex con sesión iniciada.
 - **Escritorio** agrega ventanas flotantes independientes. Arrastralas para ubicarlas, hacé doble clic para editarlas o usá el menú contextual para quitarlas. La app recuerda sus posiciones, su ancho y la opción de mantenerlas sobre otras ventanas.
 - **Bandeja** permite elegir el ícono y la información que aparece al pasar el puntero. Un clic abre el panel. Cuando la bandeja está activa, cerrar el panel lo oculta. Elegí **Salir** desde el menú contextual para cerrar Pulso.
 - **Bloqueo** elige el contenido de la tarjeta pequeña. Abrí **Configuración → Personalización → Pantalla de bloqueo → Widgets → Agregar widget** y seleccioná **Germán Pulso** si aparece en el catálogo del equipo. La fijación la administra Windows.

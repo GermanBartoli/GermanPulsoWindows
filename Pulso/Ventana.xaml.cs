@@ -107,7 +107,7 @@ public partial class Ventana : Window
             var f=Panel.Catalogo.First(f => f.Id == modelo.Bandeja);
             var lectura=modelo.Leer(f.Id,DateTime.Now);
             var ahora=DateTime.Now;
-            string clave=f.Id + modelo.Color(f) + (f.Id == "reloj" ? ahora.ToString("HHmm") : f.Id == "ram" || f.Id == "fecha" ? lectura.Valor : "");
+            string clave=f.Id + modelo.Color(f) + (f.Id == "reloj" ? ahora.ToString("HHmm") : f.Id is "ram" or "fecha" or "codex" ? lectura.Valor : "");
             if(clave != claveIcono)
             {
                 var nuevo=IconoBandeja.Crear(f,modelo.Color(f),lectura,ahora);
@@ -148,7 +148,7 @@ public partial class Ventana : Window
         columna.Children.Add(cabecera);
         var valor=Texto("",27,modelo.Color(f)); valor.FontWeight=FontWeights.SemiBold; valor.Height=41; valor.TextTrimming=TextTrimming.CharacterEllipsis; valor.TextWrapping=TextWrapping.NoWrap; valor.Margin=new Thickness(0,14,0,0);
         columna.Children.Add(valor);
-        var detalle=Texto("",12,"#B8C4C8"); detalle.TextTrimming=TextTrimming.CharacterEllipsis; detalle.TextWrapping=TextWrapping.NoWrap;
+        var detalle=Texto("",12,"#B8C4C8"); detalle.TextTrimming=TextTrimming.CharacterEllipsis; detalle.TextWrapping=f.Id == "codex" ? TextWrapping.Wrap : TextWrapping.NoWrap;
         columna.Children.Add(detalle);
         actualizaciones.Add(() => { var lectura=modelo.Leer(f.Id,DateTime.Now); valor.Text=lectura.Valor; detalle.Text=lectura.Detalle; });
         var pie=new DockPanel { Margin=new Thickness(0,18,0,0) };

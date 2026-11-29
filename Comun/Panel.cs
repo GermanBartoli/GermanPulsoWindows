@@ -22,6 +22,7 @@ public class Preferencias
 public class Panel
 {
     public static readonly Ficha[] Catalogo = [
+        new("codex", "Consumo de Codex", "CODEX", "\uE9D9", "#7ADFCC"),
         new("reloj", "Reloj", "TIEMPO", "\uE917", "#7ADFCC"),
         new("fecha", "Calendario", "AGENDA", "\uE787", "#C2B0FC"),
         new("ram", "Memoria RAM", "SISTEMA", "\uE950", "#8EC8FF"),
@@ -29,7 +30,7 @@ public class Panel
         new("nota", "Nota rápida", "PERSONAL", "\uE70B", "#F4D581"),
         new("cuenta", "Cuenta regresiva", "AGENDA", "\uE823", "#FEABC1")
     ];
-    public static readonly string[] Colores = Catalogo.Select(f => f.Color).ToArray();
+    public static readonly string[] Colores = Catalogo.Select(f => f.Color).Distinct().ToArray();
     static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-AR");
     public static string Ruta => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GermanPulso", "panel.json");
     public string Nota { get; set; } = "";
@@ -68,6 +69,7 @@ public class Panel
     {
         switch (id)
         {
+            case "codex": return CuotaCodex.Leer();
             case "reloj": return new(ahora.ToString(Hora24 ? "HH:mm" : "hh:mm tt", Cultura), "Hora local");
             case "fecha": return new(ahora.ToString("d 'de' MMMM", Cultura), Cultura.TextInfo.ToTitleCase(ahora.ToString("dddd", Cultura)));
             case "nota": return new(string.IsNullOrWhiteSpace(Nota) ? "Sin nota" : Nota, "Nota personal");
