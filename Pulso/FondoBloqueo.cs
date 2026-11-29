@@ -11,6 +11,18 @@ namespace GermanPulso;
 
 internal sealed class FondoBloqueo : Window
 {
+    static string Original => Path.Combine(Path.GetDirectoryName(Panel.Ruta)!,"foto-original");
+    internal static void ConservarFoto()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Original)!);
+        using var origen=LockScreen.GetImageStream().AsStreamForRead();
+        using var memoria=new MemoryStream(); origen.CopyTo(memoria);
+        if(memoria.Length==0) throw new IOException("Windows no entregó la foto de bloqueo.");
+        var ultima=Path.Combine(Path.GetDirectoryName(Original)!,"bloqueo.png");
+        if(File.Exists(Original) && File.Exists(ultima) && memoria.ToArray().AsSpan().SequenceEqual(File.ReadAllBytes(ultima))) return;
+        if(File.Exists(Original)) return;
+        File.WriteAllBytes(Original,memoria.ToArray());
+    }
     public FondoBloqueo(Panel panel,Ficha ficha)
     {
         Title="Vista previa del fondo de bloqueo"; Width=720; Height=500; MinWidth=470; MinHeight=370;
@@ -43,7 +55,10 @@ internal sealed class FondoBloqueo : Window
         var dimensiones=System.Windows.Forms.Screen.PrimaryScreen!.Bounds;
         int ancho=Math.Min(dimensiones.Width,3840);
         int alto=(int)((double)ancho*dimensiones.Height/dimensiones.Width);
+        var foto=new BitmapImage();
+        foto.BeginInit(); foto.CacheOption=BitmapCacheOption.OnLoad; foto.UriSource=new Uri(Original); foto.EndInit(); foto.Freeze();
         var superficie=new Grid { Width=ancho, Height=alto, Background=new LinearGradientBrush(Ventana.Pincel("#10181E").Color,Ventana.Pincel("#243D40").Color,35) };
+        superficie.Background=new ImageBrush(foto) { Stretch=Stretch.UniformToFill };
         var pila=new StackPanel();
         double escala=Math.Min(ancho/1600d,alto/900d);
         pila.Children.Add(Ventana.Texto(ficha.Nombre,23*escala));

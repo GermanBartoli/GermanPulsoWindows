@@ -208,6 +208,8 @@ public partial class Ventana : Window
             abrir.HorizontalAlignment=HorizontalAlignment.Left; columna.Children.Add(abrir);
             var fondo=Boton("Vista previa como fondo…",() => {
                 var seleccion=Panel.Catalogo.First(f => f.Id == modelo.Bloqueo);
+                try { FondoBloqueo.ConservarFoto(); }
+                catch(Exception ex) { MessageBox.Show(this,$"No se pudo recuperar tu foto de bloqueo. {ex.Message}"); return; }
                 if(new FondoBloqueo(modelo,seleccion) { Owner=this }.ShowDialog()==true)
                 { siguienteFondo=DateTime.Now.AddMinutes(1); errorFondo=null; Mostrar(pagina); }
             });
