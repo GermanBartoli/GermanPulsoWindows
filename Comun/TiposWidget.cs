@@ -9,6 +9,7 @@ internal sealed record TiposWidget(string Id, string Nombre)
     {
         yield return new("clasico","Clásico");
         yield return new("compacto","Solo el valor");
+        if(id=="codex") yield return new("valor-horas","Valor y horas restantes");
         yield return id switch {
             "codex" => new("restante","Tiempo hasta el reinicio"),
             "reloj" => new("segundos","Hora con segundos y fecha"),
