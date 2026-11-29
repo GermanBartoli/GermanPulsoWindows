@@ -1,0 +1,220 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Linq;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Forms = System.Windows.Forms;
+using Dibujo = System.Drawing;
+
+namespace GermanPulso;
+
+public partial class Ventana : Window
+{
+    readonly Panel modelo = Panel.Cargar();
+    readonly Dictionary<string, Flotante> flotantes = new();
+    readonly List<Action> actualizaciones = new();
+    readonly Forms.NotifyIcon bandeja = new();
+    readonly DispatcherTimer reloj = new() { Interval = TimeSpan.FromSeconds(3) };
+    readonly Dictionary<string, Button> secciones = new();
+    DateTime siguienteFondo;
+    bool aplicandoFondo;
+    string? ultimaLectura;
+    string? errorFondo;
+    string claveIcono = "";
+    Dibujo.Icon? iconoActual;
+    string pagina = "Mis widgets";
+    bool salir;
+    internal static SolidColorBrush Pincel(string color) => (SolidColorBrush)new BrushConverter().ConvertFromString(color)!;
+    internal static TextBlock Texto(string s, double tam, string color = "#F4F6F7") => new() { Text=s, FontSize=tam, Foreground=Pincel(color), TextWrapping=TextWrapping.Wrap };
+    internal static Button Boton(string texto, Action accion)
+    {
+        var boton = new Button { Content=texto };
+        boton.Click += (_, _) => accion();
+        return boton;
+    }
+    internal static Border Caja(UIElement hijo, string fondo = "#22282E") => new() { Background=Pincel(fondo), BorderBrush=Pincel("#373E44"), BorderThickness=new Thickness(1), CornerRadius=new CornerRadius(12), Padding=new Thickness(18), Child=hijo };
+    public Ventana()
+    {
+        InitializeComponent();
+        foreach (var (nombre, icono) in new[] { ("Mis widgets","\uECA5"), ("Escritorio","\uE770"), ("Bandeja","\uE74A"), ("Bloqueo","\uE72E") })
+        {
+            var linea = new StackPanel { Orientation=Orientation.Horizontal };
+            linea.Children.Add(new TextBlock { Text=icono, FontFamily=new FontFamily("Segoe Fluent Icons"), FontSize=17, Margin=new Thickness(0,0,12,0) });
+            linea.Children.Add(Texto(nombre,14));
+            var boton = Boton(nombre, () => Mostrar(nombre));
+            boton.Content=linea;
+            boton.HorizontalContentAlignment=HorizontalAlignment.Left;
+            boton.BorderThickness=new Thickness(0);
+            AutomationProperties.SetName(boton,nombre);
+            Navegacion.Children.Add(boton);
+            secciones[nombre]=boton;
+        }
+        bandeja.Icon = Dibujo.Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? Dibujo.SystemIcons.Application;
+        var menu = new Forms.ContextMenuStrip();
+        menu.Items.Add("Abrir Germán Pulso", null, (_, _) => Abrir());
+        menu.Items.Add("Widgets de escritorio", null, (_, _) => { Abrir(); Mostrar("Escritorio"); });
+        menu.Items.Add("Salir", null, (_, _) => Salir());
+        bandeja.ContextMenuStrip = menu;
+        bandeja.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Abrir(); };
+        foreach (var f in Panel.Catalogo.Where(f => modelo.Opciones(f.Id).Escritorio)) CrearFlotante(f);
+        Mostrar(pagina);
+        reloj.Tick += async (_, _) => {
+            Refrescar();
+            if(!modelo.FondoAutomatico || aplicandoFondo || DateTime.Now < siguienteFondo) return;
+            siguienteFondo=DateTime.Now.AddMinutes(1);
+            var ficha=Panel.Catalogo.First(f => f.Id == modelo.Bloqueo);
+            string clave=ficha.Id+modelo.Color(ficha)+modelo.Leer(ficha.Id,DateTime.Now);
+            if(clave == ultimaLectura) return;
+            aplicandoFondo=true;
+            try {
+                await FondoBloqueo.Aplicar(FondoBloqueo.Dibujar(modelo,ficha));
+                ultimaLectura=clave;
+            } catch(Exception ex) {
+                modelo.FondoAutomatico=false; modelo.Guardar(); errorFondo=ex.Message;
+                if(pagina=="Bloqueo") Mostrar(pagina);
+            } finally { aplicandoFondo=false; }
+        };
+        reloj.Start();
+    }
+    internal void Abrir() { Show(); if (WindowState == WindowState.Minimized) WindowState=WindowState.Normal; Activate(); }
+    void Salir()
+    {
+        salir=true; reloj.Stop();
+        foreach (var f in flotantes.Values) f.Close();
+        bandeja.Visible=false; iconoActual?.Dispose(); bandeja.ContextMenuStrip?.Dispose(); bandeja.Dispose();
+        Application.Current.Shutdown();
+    }
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (salir) return;
+        if (bandeja.Visible) { e.Cancel=true; Hide(); }
+        else { e.Cancel=true; Dispatcher.BeginInvoke(Salir); }
+    }
+    internal void Guardar() { modelo.Guardar(); Refrescar(); }
+    void Refrescar()
+    {
+        foreach (var actualizar in actualizaciones) actualizar();
+        foreach (var f in flotantes.Values) f.Actualizar();
+        bandeja.Visible=Panel.Catalogo.Any(f => f.Id == modelo.Bandeja);
+        if (bandeja.Visible)
+        {
+            var f=Panel.Catalogo.First(f => f.Id == modelo.Bandeja);
+            var lectura=modelo.Leer(f.Id,DateTime.Now);
+            var ahora=DateTime.Now;
+            string clave=f.Id + modelo.Color(f) + (f.Id == "reloj" ? ahora.ToString("HHmm") : f.Id == "ram" || f.Id == "fecha" ? lectura.Valor : "");
+            if(clave != claveIcono)
+            {
+                var nuevo=IconoBandeja.Crear(f,modelo.Color(f),lectura,ahora);
+                bandeja.Icon=nuevo; iconoActual?.Dispose(); iconoActual=nuevo; claveIcono=clave;
+            }
+            string tooltip=$"{f.Nombre} · {lectura.Valor}\n{lectura.Detalle}";
+            bandeja.Text=tooltip[..Math.Min(tooltip.Length,63)];
+        }
+    }
+    void Mostrar(string nombre)
+    {
+        pagina=nombre;
+        Titulo.Text=nombre == "Bloqueo" ? "Pantalla de bloqueo" : nombre;
+        Descripcion.Text=nombre switch {
+            "Mis widgets" => "Elegí un widget para cambiar su aspecto y dónde verlo.",
+            "Escritorio" => "Activá tus widgets y arrastralos hasta donde los quieras.",
+            "Bandeja" => "Pasá el puntero por el ícono de Pulso para consultar el dato elegido.",
+            _ => "Elegí qué dato mostrar antes de iniciar sesión."
+        };
+        foreach (var (seccion, boton) in secciones) boton.Background=Pincel(seccion == nombre ? "#2E403E" : "#101418");
+        Contenido.Children.Clear(); actualizaciones.Clear(); Desplazamiento.ScrollToTop();
+        if (nombre == "Mis widgets" || nombre == "Escritorio")
+        {
+            var grilla=new System.Windows.Controls.Primitives.UniformGrid { Columns=ActualWidth >= 1180 ? 3 : 2 };
+            foreach (var f in Panel.Catalogo) grilla.Children.Add(Tarjeta(f, nombre == "Escritorio"));
+            Contenido.Children.Add(grilla);
+        }
+        else Destino(nombre == "Bandeja");
+        Refrescar();
+    }
+    Border Tarjeta(Ficha f, bool escritorio)
+    {
+        var columna=new StackPanel();
+        var cabecera=new DockPanel();
+        var icono=Texto(f.Icono,20,modelo.Color(f)); icono.FontFamily=new FontFamily("Segoe Fluent Icons"); icono.Margin=new Thickness(0,0,10,0);
+        cabecera.Children.Add(icono);
+        cabecera.Children.Add(Texto(f.Grupo,11,"#B8C4C8"));
+        columna.Children.Add(cabecera);
+        var valor=Texto("",27,modelo.Color(f)); valor.FontWeight=FontWeights.SemiBold; valor.Height=41; valor.TextTrimming=TextTrimming.CharacterEllipsis; valor.TextWrapping=TextWrapping.NoWrap; valor.Margin=new Thickness(0,14,0,0);
+        columna.Children.Add(valor);
+        var detalle=Texto("",12,"#B8C4C8"); detalle.TextTrimming=TextTrimming.CharacterEllipsis; detalle.TextWrapping=TextWrapping.NoWrap;
+        columna.Children.Add(detalle);
+        actualizaciones.Add(() => { var lectura=modelo.Leer(f.Id,DateTime.Now); valor.Text=lectura.Valor; detalle.Text=lectura.Detalle; });
+        var pie=new DockPanel { Margin=new Thickness(0,18,0,0) };
+        var accion=Boton(escritorio ? modelo.Opciones(f.Id).Escritorio ? "Quitar" : "Agregar" : "Editar", () => {
+            if(escritorio) Alternar(f); else Editar(f);
+        });
+        AutomationProperties.SetName(accion,$"{accion.Content} {f.Nombre}");
+        accion.Margin=new Thickness(4,0,0,0); DockPanel.SetDock(accion,Dock.Right); pie.Children.Add(accion);
+        var nombre=Texto(f.Nombre,14); nombre.VerticalAlignment=VerticalAlignment.Center; pie.Children.Add(nombre); columna.Children.Add(pie);
+        var caja=Caja(columna); caja.Margin=new Thickness(0,0,10,10); return caja;
+    }
+    void Editar(Ficha f)
+    {
+        var dialogo=new Editor(modelo,f) { Owner=this };
+        if(dialogo.ShowDialog() == true)
+        {
+            if(modelo.Opciones(f.Id).Escritorio && !flotantes.ContainsKey(f.Id)) CrearFlotante(f);
+            if(!modelo.Opciones(f.Id).Escritorio && flotantes.Remove(f.Id,out var anterior)) anterior.Close();
+            modelo.Guardar(); Mostrar(pagina);
+        }
+    }
+    void CrearFlotante(Ficha f)
+    {
+        var ventana=new Flotante(modelo,f,() => modelo.Guardar(),() => Alternar(f),() => { Abrir(); Editar(f); });
+        flotantes[f.Id]=ventana; ventana.Show(); ventana.Actualizar();
+    }
+    void Alternar(Ficha f)
+    {
+        var p=modelo.Opciones(f.Id);
+        p.Escritorio=!p.Escritorio;
+        if(p.Escritorio) CrearFlotante(f);
+        else if(flotantes.Remove(f.Id,out var ventana)) ventana.Close();
+        modelo.Guardar(); Mostrar(pagina);
+    }
+    void Destino(bool esBandeja)
+    {
+        var columna=new StackPanel();
+        columna.Children.Add(Texto(esBandeja ? "Widget de la bandeja" : "Widget de bloqueo",20));
+        var lista=new ComboBox { Margin=new Thickness(0,12,0,14), HorizontalAlignment=HorizontalAlignment.Left, MinWidth=210, DisplayMemberPath="Nombre", SelectedValuePath="Id" };
+        lista.ItemsSource=esBandeja ? Panel.Catalogo.Prepend(new Ficha("","Desactivar ícono","","","")).ToArray() : Panel.Catalogo;
+        lista.SelectedValue=esBandeja ? modelo.Bandeja : modelo.Bloqueo;
+        AutomationProperties.SetName(lista,esBandeja ? "Widget de bandeja" : "Contenido del bloqueo");
+        columna.Children.Add(lista);
+        var vista=Texto("",27); columna.Children.Add(vista);
+        var detalle=Texto("",14,"#B8C4C8"); columna.Children.Add(detalle);
+        actualizaciones.Add(() => {
+            var f=Panel.Catalogo.FirstOrDefault(x => x.Id == (esBandeja ? modelo.Bandeja : modelo.Bloqueo));
+            var lectura=f == null ? new Lectura("Ícono desactivado","Al cerrar el panel se cerrará la aplicación.") : modelo.Leer(f.Id,DateTime.Now);
+            vista.Text=lectura.Valor; vista.Foreground=Pincel(f == null ? "#BAC3C8" : modelo.Color(f)); detalle.Text=lectura.Detalle;
+        });
+        lista.SelectionChanged+=(_,_) => { if(lista.SelectedValue is string id) { if(esBandeja) modelo.Bandeja=id; else modelo.Bloqueo=id; Guardar(); } };
+        if(!esBandeja)
+        {
+            var guia=Texto("En Configuración de Windows, abrí los widgets de pantalla de bloqueo, elegí Agregar widget y seleccioná Germán Pulso. El contenido elegido será visible con el equipo bloqueado.",14,"#BDC8CE");
+            guia.Margin=new Thickness(0,20,0,12); columna.Children.Add(guia);
+            var abrir=Boton("Abrir configuración de bloqueo",() => Process.Start(new ProcessStartInfo("ms-settings:lockscreen") { UseShellExecute=true }));
+            abrir.HorizontalAlignment=HorizontalAlignment.Left; columna.Children.Add(abrir);
+            var fondo=Boton("Vista previa como fondo…",() => {
+                var seleccion=Panel.Catalogo.First(f => f.Id == modelo.Bloqueo);
+                if(new FondoBloqueo(modelo,seleccion) { Owner=this }.ShowDialog()==true)
+                { siguienteFondo=DateTime.Now.AddMinutes(1); errorFondo=null; Mostrar(pagina); }
+            });
+            fondo.HorizontalAlignment=HorizontalAlignment.Left; columna.Children.Add(fondo);
+            if(modelo.FondoAutomatico) columna.Children.Add(Boton("Detener actualización del fondo",() => { modelo.FondoAutomatico=false; modelo.Guardar(); Mostrar(pagina); }));
+            if(errorFondo!=null) columna.Children.Add(Texto($"Se detuvo la actualización del fondo. {errorFondo}",13));
+        }
+        Contenido.Children.Add(Caja(columna));
+    }
+}

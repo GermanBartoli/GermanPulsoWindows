@@ -1,0 +1,27 @@
+# Germán Pulso para Windows
+
+Panel de widgets personales para Windows 11 x64, escrito en C# con .NET 10, WPF y Windows App SDK. La app funciona con datos locales.
+
+## Usar la app
+
+- **Mis widgets** reúne reloj, calendario, memoria RAM, almacenamiento del disco del sistema, nota y cuenta regresiva. En **Editar** podés cambiar el acento de cada widget, el formato del reloj, el texto de la nota o la fecha del evento.
+- **Escritorio** agrega ventanas flotantes independientes. Arrastralas para ubicarlas, hacé doble clic para editarlas o usá el menú contextual para quitarlas. La app recuerda sus posiciones, su ancho y la opción de mantenerlas sobre otras ventanas.
+- **Bandeja** permite elegir el ícono y la información que aparece al pasar el puntero. Un clic abre el panel. Cuando la bandeja está activa, cerrar el panel lo oculta. Elegí **Salir** desde el menú contextual para cerrar Pulso.
+- **Bloqueo** elige el contenido de la tarjeta pequeña. Abrí **Configuración → Personalización → Pantalla de bloqueo → Widgets → Agregar widget** y seleccioná **Germán Pulso** si aparece en el catálogo del equipo. La fijación la administra Windows.
+- Si el selector de Windows no ofrece la tarjeta, **Vista previa como fondo…** permite revisar una imagen con el widget y aplicarla al bloqueo. Podés activar la actualización por minuto mientras la app esté abierta y detenerla desde **Bloqueo**. Para volver a tu imagen anterior, elegila desde Personalización.
+
+## Instalar
+
+En Windows 11 x64 con **Microsoft Windows App Runtime 2.7 x64**, descargá el MSIX y el script de instalación de la release en la misma carpeta. Abrí PowerShell como administrador y ejecutá `./Instalar.ps1`. El paquete privado usa el mecanismo de MSIX sin firma de Windows 11. Los ejecutables incluyen .NET 10. Después de instalarlo, abrí **Germán Pulso** desde Inicio.
+
+## Compilar
+
+Desde la raíz del repositorio, con el SDK de .NET 10:
+
+```powershell
+dotnet build Pulso/Pulso.csproj -c Release
+dotnet build Proveedor/Proveedor.csproj -c Release
+./Publicar.ps1
+```
+
+La publicación usa MakeAppx del paquete de herramientas Microsoft.Windows.SDK.BuildTools y genera el MSIX en `salida`. El panel y el proveedor comparten el modelo de configuración y las lecturas en `Comun/Panel.cs`.
