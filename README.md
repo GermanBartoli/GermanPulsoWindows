@@ -17,7 +17,7 @@ Panel de widgets personales para Windows 11 x64, escrito en C# con .NET 10, WPF 
 
 ## Instalar
 
-En Windows 11 x64 con **Microsoft Windows App Runtime 2.7 x64**, descargá el MSIX y el script de instalación de la release en la misma carpeta. Abrí PowerShell como administrador y ejecutá `./Instalar.ps1`. El paquete privado usa el mecanismo de MSIX sin firma de Windows 11. Los ejecutables incluyen .NET 10. Después de instalarlo, abrí **Germán Pulso** desde Inicio.
+En Windows 11 x64 con **Microsoft Windows App Runtime 2.7 x64**, descargá el MSIX y el script de instalación de la release en la misma carpeta. Abrí PowerShell como administrador y ejecutá `./Instalar.ps1`. El script oficial contiene la huella SHA-256 exacta del MSIX de esa release. Descargalo directamente de la release de este repositorio. El instalador comprueba la huella antes de usar el mecanismo de MSIX privado de Windows 11; para verificar el archivo sin instalarlo, ejecutá `./Instalar.ps1 -WhatIf`. Los ejecutables incluyen .NET 10. Después de instalarlo, abrí **Germán Pulso** desde Inicio.
 
 ## Compilar
 
@@ -29,4 +29,4 @@ dotnet build Proveedor/Proveedor.csproj -c Release
 ./Publicar.ps1
 ```
 
-La publicación usa MakeAppx del paquete de herramientas Microsoft.Windows.SDK.BuildTools y genera el MSIX en `salida`. El panel y el proveedor comparten el modelo de configuración y las lecturas en `Comun/Panel.cs`.
+La publicación usa MakeAppx del paquete de herramientas Microsoft.Windows.SDK.BuildTools y genera el MSIX y su `Instalar.ps1` con la huella de esa compilación en `salida`. Publicá ambos archivos juntos. El panel y el proveedor comparten el modelo de configuración y las lecturas en `Comun/Panel.cs`.
