@@ -26,6 +26,8 @@ internal static class CuotaCodex
     static bool consultando;
     sealed record Limite(int Queda, string Periodo, DateTimeOffset? Reinicio, string Texto);
     static List<Limite>? ultima;
+    static long? cantidadReinicios;
+    static List<long> vencimientos = [];
     static DateTime obtenida;
     static string? error;
 
@@ -51,12 +53,20 @@ internal static class CuotaCodex
             if (ultima.Count==0) return new("—","Codex no informó límites para esta cuenta.");
             var limites=tipo=="semanal" ? ultima.Where(v=>v.Periodo=="Semanal").ToList() : ultima;
             if(limites.Count==0) return new("—","Codex no informó la cuota semanal.");
-            if(tipo is "valor-horas" or "valor-tiempo")
+            if(tipo is "valor-horas" or "valor-tiempo" or "valor-reinicios")
             {
                 var limite=limites.OrderBy(v=>v.Queda).ThenBy(v=>v.Reinicio ?? DateTimeOffset.MaxValue).First();
                 string tiempo="Sin fecha de reinicio";
                 if(limite.Reinicio is DateTimeOffset fin)
-                    tiempo=tipo=="valor-tiempo" ? TiposWidget.TiempoDetallado(fin-ahora) : TiposWidget.SoloHoras(fin-ahora);
+                    tiempo=tipo!="valor-horas" ? TiposWidget.TiempoDetallado(fin-ahora) : TiposWidget.SoloHoras(fin-ahora);
+                if(tipo=="valor-reinicios" && error is null)
+                {
+                    long? proximo=vencimientos.Where(v=>v>ahora.ToUnixTimeSeconds()).Min(v=>(long?)v);
+                    string aviso=proximo is long fecha
+                        ? TiposWidget.SoloHoras(DateTimeOffset.FromUnixTimeSeconds(fecha)-ahora)+" para que venza un reinicio total"
+                        : cantidadReinicios==0 ? "Sin reinicios totales disponibles" : "Sin vencimiento de reinicio informado";
+                    tiempo+="\n"+aviso;
+                }
                 return new($"{limite.Queda} % libre",error is null ? tiempo : $"Sin actualizar desde {obtenida:HH:mm}");
             }
             var detalle=string.Join("\n",limites.Select(v => tipo=="restante" && v.Reinicio is DateTimeOffset fin
@@ -71,7 +81,7 @@ internal static class CuotaCodex
         try
         {
             var lectura = await Consultar();
-            lock (control) { ultima = lectura; obtenida = DateTime.Now; error = null; }
+            lock (control) { ultima = lectura.Ventanas; cantidadReinicios = lectura.Cantidad; vencimientos = lectura.Vencimientos; obtenida = DateTime.Now; error = null; }
         }
         catch (Exception ex)
         {
@@ -83,7 +93,7 @@ internal static class CuotaCodex
         }
     }
 
-    static async Task<List<Limite>> Consultar()
+    static async Task<(List<Limite> Ventanas, long? Cantidad, List<long> Vencimientos)> Consultar()
     {
         var paquete = new PackageManager().FindPackagesForUser("", "OpenAI.Codex_2p2nqsd0c76g0").FirstOrDefault();
         string? ejecutable = paquete is null ? null : Path.Combine(paquete.InstalledLocation.Path, "app", "resources", "codex.exe");
@@ -118,7 +128,21 @@ internal static class CuotaCodex
                 string reinicio=fin?.LocalDateTime.ToString("dd/MM HH:mm", CultureInfo.InvariantCulture) ?? "sin fecha";
                 ventanas.Add(new(queda,periodo,fin,$"{periodo}: {queda} % libre, {usado} % usado · reinicia {reinicio}"));
             }
-            return ventanas;
+            long? cantidad=null;
+            var fechas=new List<long>();
+            if(respuesta.TryGetProperty("rateLimitResetCredits",out var resumen) && resumen.ValueKind==JsonValueKind.Object)
+            {
+                if(resumen.TryGetProperty("availableCount",out var total) && total.ValueKind==JsonValueKind.Number)
+                    cantidad=total.GetInt64();
+                if(cantidad!=0 && resumen.TryGetProperty("credits",out var creditos) && creditos.ValueKind==JsonValueKind.Array)
+                    foreach(var credito in creditos.EnumerateArray())
+                        if(credito.TryGetProperty("status",out var estado) && estado.GetString()=="available" &&
+                           credito.TryGetProperty("resetType",out var tipo) && tipo.GetString()=="codexRateLimits" &&
+                           credito.TryGetProperty("expiresAt",out var fecha) && fecha.ValueKind==JsonValueKind.Number &&
+                           fecha.TryGetInt64(out long segundos) && segundos<=DateTimeOffset.MaxValue.ToUnixTimeSeconds())
+                            fechas.Add(segundos);
+            }
+            return (ventanas,cantidad,fechas);
         }
         finally
         {

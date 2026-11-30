@@ -13,6 +13,7 @@ internal sealed record TiposWidget(string Id, string Nombre)
         {
             yield return new("valor-horas","Valor y horas restantes");
             yield return new("valor-tiempo","Valor y tiempo restante detallado");
+            yield return new("valor-reinicios","Cuota y vencimiento del reinicio total");
         }
         yield return id switch {
             "codex" => new("restante","Tiempo hasta el reinicio"),
