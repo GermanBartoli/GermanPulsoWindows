@@ -63,7 +63,7 @@ internal static class CuotaCodex
                 {
                     long? proximo=vencimientos.Where(v=>v>ahora.ToUnixTimeSeconds()).Min(v=>(long?)v);
                     string aviso=proximo is long fecha
-                        ? "Reinicio total: vence el "+DateTimeOffset.FromUnixTimeSeconds(fecha).ToLocalTime().ToString("dddd dd/MM HH:mm", CultureInfo.GetCultureInfo("es-AR"))
+                        ? TiposWidget.TiempoDetallado(DateTimeOffset.FromUnixTimeSeconds(fecha)-ahora)+" para que venza un reinicio total"
                         : cantidadReinicios==0 ? "Sin reinicios totales disponibles" : "Sin vencimiento de reinicio informado";
                     tiempo+="\n"+aviso;
                 }
