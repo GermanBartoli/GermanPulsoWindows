@@ -51,11 +51,13 @@ internal static class CuotaCodex
             if (ultima.Count==0) return new("—","Codex no informó límites para esta cuenta.");
             var limites=tipo=="semanal" ? ultima.Where(v=>v.Periodo=="Semanal").ToList() : ultima;
             if(limites.Count==0) return new("—","Codex no informó la cuota semanal.");
-            if(tipo=="valor-horas")
+            if(tipo is "valor-horas" or "valor-tiempo")
             {
                 var limite=limites.OrderBy(v=>v.Queda).ThenBy(v=>v.Reinicio ?? DateTimeOffset.MaxValue).First();
-                string horas=limite.Reinicio is DateTimeOffset fin ? TiposWidget.SoloHoras(fin-ahora) : "Sin fecha de reinicio";
-                return new($"{limite.Queda} % libre",error is null ? horas : $"Sin actualizar desde {obtenida:HH:mm}");
+                string tiempo="Sin fecha de reinicio";
+                if(limite.Reinicio is DateTimeOffset fin)
+                    tiempo=tipo=="valor-tiempo" ? TiposWidget.TiempoDetallado(fin-ahora) : TiposWidget.SoloHoras(fin-ahora);
+                return new($"{limite.Queda} % libre",error is null ? tiempo : $"Sin actualizar desde {obtenida:HH:mm}");
             }
             var detalle=string.Join("\n",limites.Select(v => tipo=="restante" && v.Reinicio is DateTimeOffset fin
                 ? v.Texto+" · "+(fin<=ahora ? "Esperando renovación" : "Faltan "+TiposWidget.Restante(fin-ahora)) : v.Texto));

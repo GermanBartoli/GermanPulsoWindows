@@ -9,7 +9,11 @@ internal sealed record TiposWidget(string Id, string Nombre)
     {
         yield return new("clasico","Clásico");
         yield return new("compacto","Solo el valor");
-        if(id=="codex") yield return new("valor-horas","Valor y horas restantes");
+        if(id=="codex")
+        {
+            yield return new("valor-horas","Valor y horas restantes");
+            yield return new("valor-tiempo","Valor y tiempo restante detallado");
+        }
         yield return id switch {
             "codex" => new("restante","Tiempo hasta el reinicio"),
             "reloj" => new("segundos","Hora con segundos y fecha"),
@@ -32,6 +36,20 @@ internal sealed record TiposWidget(string Id, string Nombre)
         if(plazo<TimeSpan.FromHours(1)) return "Falta menos de 1 hora";
         var horas=(long)Math.Ceiling(plazo.TotalHours);
         return horas==1 ? "Falta 1 hora" : $"Faltan {horas} horas";
+    }
+    internal static string TiempoDetallado(TimeSpan plazo)
+    {
+        if(plazo<=TimeSpan.Zero) return "Esperando renovación";
+        string horas=plazo.Hours==1 ? "1 hora" : $"{plazo.Hours} horas";
+        if(plazo.Days>0)
+        {
+            string dias=plazo.Days==1 ? "Falta 1 día" : $"Faltan {plazo.Days} días";
+            return $"{dias} con {horas}";
+        }
+        string minutos=plazo.Minutes==1 ? "1 minuto" : $"{plazo.Minutes} minutos";
+        if(plazo.Hours>0) return $"{(plazo.Hours==1 ? "Falta" : "Faltan")} {horas} con {minutos}";
+        if(plazo.Minutes==0) return "Falta menos de 1 minuto";
+        return plazo.Minutes==1 ? "Falta 1 minuto" : $"Faltan {minutos}";
     }
     internal static string Restante(TimeSpan plazo)
     {
