@@ -79,6 +79,7 @@ public partial class Ventana : Window
                          .OrderByDescending(f => modelo.Opciones(f.Id).X.HasValue && modelo.Opciones(f.Id).Y.HasValue))
                 if(!flotantes.ContainsKey(f.Id)) CrearFlotante(f);
         };
+        ContentRendered += AlMostrarPorPrimeraVez;
         Mostrar(pagina);
         reloj.Tick += async (_, _) => {
             Refrescar();
@@ -99,6 +100,26 @@ public partial class Ventana : Window
         };
         escritorioWindows = new EscritorioWindows(() => Dispatcher.BeginInvoke(ActualizarOrden));
         reloj.Start();
+    }
+    void AlMostrarPorPrimeraVez(object? origen, EventArgs evento)
+    {
+        ContentRendered -= AlMostrarPorPrimeraVez;
+        ActivarSensores();
+    }
+    void ActivarSensores()
+    {
+        try
+        {
+            if (lectorTermico is { HasExited: false }) return;
+            lectorTermico?.Dispose();
+            lectorTermico=null;
+            string ejecutable=System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory,"../Sensores/Sensores.exe"));
+            lectorTermico=Process.Start(new ProcessStartInfo(ejecutable,Environment.ProcessId.ToString()) {
+                UseShellExecute=true, Verb="runas", WorkingDirectory=System.IO.Path.GetDirectoryName(ejecutable)!
+            });
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { }
+        catch (Exception ex) { MessageBox.Show(this,$"No se pudo activar la lectura de sensores. {ex.Message}"); }
     }
     void ActualizarOrden()
     {
@@ -165,19 +186,7 @@ public partial class Ventana : Window
         Contenido.Children.Clear(); actualizaciones.Clear(); Desplazamiento.ScrollToTop();
         if (nombre != "Bloqueo" && nombre != "Configuración")
         {
-            var activar=Boton("Activar sensores", () => {
-                try
-                {
-                    if (lectorTermico is { HasExited: false }) return;
-                    lectorTermico?.Dispose();
-                    string ejecutable=System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory,"../Sensores/Sensores.exe"));
-                    lectorTermico=Process.Start(new ProcessStartInfo(ejecutable,Environment.ProcessId.ToString()) {
-                        UseShellExecute=true, Verb="runas", WorkingDirectory=System.IO.Path.GetDirectoryName(ejecutable)!
-                    });
-                }
-                catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { }
-                catch (Exception ex) { MessageBox.Show(this,$"No se pudo activar la lectura de sensores. {ex.Message}"); }
-            });
+            var activar=Boton("Activar sensores", ActivarSensores);
             activar.HorizontalAlignment=HorizontalAlignment.Left;
             activar.ToolTip="Inicia el lector de temperaturas con permisos de administrador hasta que cierres Pulso.";
             Contenido.Children.Add(activar);
