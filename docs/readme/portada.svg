@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 300" role="img" aria-labelledby="titulo descripcion">
+  <title id="titulo">Pulso para Windows</title>
+  <desc id="descripcion">Widgets personales. En el escritorio. Ubicación y tamaño. En la bandeja. Acceso a tus widgets. En el panel. Cuota y sensores.</desc>
+  <defs><linearGradient id="fondo" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#173d59"/><stop offset="1" stop-color="#101b26"/></linearGradient></defs>
+  <rect width="920" height="300" rx="22" fill="url(#fondo)"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <path d="M50 86h40" stroke="#8ddcfa" stroke-width="4"/>
+    <text x="50" y="147" fill="#fff" font-size="39" font-weight="700">Pulso para Windows</text>
+    <text x="50" y="186" fill="#8ddcfa" font-size="21">Widgets personales</text>
+    <rect x="464" y="53" width="416" height="194" rx="16" fill="#0e1b23" stroke="#8ddcfa" stroke-opacity=".32"/>
+    <path d="M488 124h370m-370 52h370" stroke="#ffffff" stroke-opacity=".15"/>
+    <text x="488" y="104" fill="#fff" font-size="16">En el escritorio</text><text x="858" y="104" fill="#8ddcfa" text-anchor="end" font-size="16">Ubicación y tamaño</text>
+    <text x="488" y="156" fill="#fff" font-size="16">En la bandeja</text><text x="858" y="156" fill="#8ddcfa" text-anchor="end" font-size="16">Acceso a tus widgets</text>
+    <text x="488" y="208" fill="#fff" font-size="16">En el panel</text><text x="858" y="208" fill="#8ddcfa" text-anchor="end" font-size="16">Cuota y sensores</text>
+  </g>
+</svg>

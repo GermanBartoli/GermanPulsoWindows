@@ -1,4 +1,23 @@
-# Germán Pulso para Windows
+<p align="center"><img src="Paquete/Imagenes/Logo150.png" alt="Germán Pulso para Windows" width="104" /></p>
+
+<h1 align="center">Germán Pulso para Windows</h1>
+
+<p align="center"><strong>Llevá tus widgets de cuota, reloj, memoria y temperatura al escritorio de Windows.</strong></p>
+
+<p align="center">
+  <a href="https://github.com/GermanBartoli/GermanPulsoWindows/releases"><img src="https://img.shields.io/badge/versión-v1.6.8-235b85?style=flat-square" alt="Última versión publicada" /></a>
+  <img src="https://img.shields.io/badge/Proyecto-Windows%2011%20x64-235b85?style=flat-square" alt="Proyecto · Windows 11 x64" />
+  <img src="https://img.shields.io/badge/Funci%C3%B3n-Widgets%20de%20escritorio-235b85?style=flat-square" alt="Función · Widgets de escritorio" />
+  <img src="https://img.shields.io/badge/Funci%C3%B3n-Sensores%20de%20temperatura-235b85?style=flat-square" alt="Función · Sensores de temperatura" />
+</p>
+
+<p align="center">
+  <a href="#usar-la-app">Usar la app</a> ·
+  <a href="#instalar">Instalar</a> ·
+  <a href="#compilar">Compilar</a>
+</p>
+
+![Guía visual de Pulso para Windows](docs/readme/portada.svg)
 
 Panel de widgets personales para Windows 11 x64, escrito en C# con .NET 10, WPF y Windows App SDK. La app usa datos del equipo y consulta la cuota con la sesión local de Codex.
 
