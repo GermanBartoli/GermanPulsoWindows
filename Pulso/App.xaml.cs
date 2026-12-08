@@ -17,7 +17,7 @@ public partial class App : Application
         var ventana = new Ventana();
         MainWindow = ventana;
         escucha = ThreadPool.RegisterWaitForSingleObject(mostrar, (_, _) => Dispatcher.BeginInvoke(ventana.Abrir), null, Timeout.Infinite, false);
-        ventana.Show();
+        ventana.Iniciar();
     }
     protected override void OnExit(ExitEventArgs e)
     {

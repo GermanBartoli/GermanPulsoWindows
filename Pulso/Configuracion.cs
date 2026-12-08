@@ -44,6 +44,7 @@ public partial class Ventana
             casilla.Click+=(_,_)=>{ cambiar(casilla.IsChecked==true); modelo.Guardar(); };
             bandeja.Children.Add(casilla);
         }
+        Opcion("Iniciar Pulso en la bandeja, con el panel oculto",modelo.IniciarEnBandeja,v=>modelo.IniciarEnBandeja=v);
         Opcion("Mantener Pulso en la bandeja al cerrar con la cruz",modelo.OcultarAlCerrar,v=>modelo.OcultarAlCerrar=v);
         Opcion("Ocultar el panel en la bandeja al minimizar",modelo.OcultarAlMinimizar,v=>modelo.OcultarAlMinimizar=v);
         bandeja.Children.Add(Texto("Un clic en el ícono abre el panel y otro lo oculta. Con clic derecho podés salir.",13,"#B8C4C8"));

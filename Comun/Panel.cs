@@ -46,6 +46,8 @@ public class Panel
     public DisenoBloqueo Diseno { get; set; } = new();
     public bool FondoAutomatico { get; set; }
     public string Tema { get; set; } = "Oscuro";
+    internal const string EventoActualizarProveedor = @"Local\GermanPulso.ActualizarProveedor";
+    public bool IniciarEnBandeja { get; set; }
     public bool OcultarAlCerrar { get; set; } = true;
     public bool OcultarAlMinimizar { get; set; } = true;
     readonly Dictionary<(string Id,string Tipo), (DateTime Momento,Lectura Dato)> lecturas = new();

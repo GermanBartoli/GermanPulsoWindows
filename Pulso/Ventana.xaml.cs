@@ -74,11 +74,6 @@ public partial class Ventana : Window
             if(WindowState!=WindowState.Minimized) estadoAnterior=WindowState;
             else if(modelo.OcultarAlMinimizar) Hide();
         };
-        Loaded += (_, _) => {
-            foreach (var f in Panel.Catalogo.Where(f => modelo.Opciones(f.Id).Escritorio)
-                         .OrderByDescending(f => modelo.Opciones(f.Id).X.HasValue && modelo.Opciones(f.Id).Y.HasValue))
-                if(!flotantes.ContainsKey(f.Id)) CrearFlotante(f);
-        };
         ContentRendered += AlMostrarPorPrimeraVez;
         Mostrar(pagina);
         reloj.Tick += async (_, _) => {
@@ -100,6 +95,23 @@ public partial class Ventana : Window
         };
         escritorioWindows = new EscritorioWindows(() => Dispatcher.BeginInvoke(ActualizarOrden));
         reloj.Start();
+    }
+    internal void Iniciar()
+    {
+        if (!modelo.IniciarEnBandeja) Show();
+        foreach (var ficha in Panel.Catalogo.Where(f => modelo.Opciones(f.Id).Escritorio)
+                     .OrderByDescending(f => modelo.Opciones(f.Id).X.HasValue && modelo.Opciones(f.Id).Y.HasValue))
+            CrearFlotante(ficha);
+    }
+    void ActualizarYa()
+    {
+        modelo.LimpiarLecturas();
+        CuotaCodex.SolicitarConsulta();
+        foreach (var ficha in Panel.Catalogo) modelo.LeerTarjeta(ficha.Id, DateTime.Now);
+        siguienteFondo=default;
+        Refrescar();
+        if (System.Threading.EventWaitHandle.TryOpenExisting(Panel.EventoActualizarProveedor, out var evento))
+            using (evento) evento.Set();
     }
     void AlMostrarPorPrimeraVez(object? origen, EventArgs evento)
     {
@@ -186,10 +198,13 @@ public partial class Ventana : Window
         Contenido.Children.Clear(); actualizaciones.Clear(); Desplazamiento.ScrollToTop();
         if (nombre != "Bloqueo" && nombre != "Configuración")
         {
+            var acciones=new WrapPanel();
+            acciones.Children.Add(Boton("Actualizar ya", ActualizarYa));
             var activar=Boton("Activar sensores", ActivarSensores);
             activar.HorizontalAlignment=HorizontalAlignment.Left;
             activar.ToolTip="Inicia el lector de temperaturas con permisos de administrador hasta que cierres Pulso.";
-            Contenido.Children.Add(activar);
+            acciones.Children.Add(activar);
+            Contenido.Children.Add(acciones);
         }
         if (nombre == "Mis widgets" || nombre == "Escritorio")
         {

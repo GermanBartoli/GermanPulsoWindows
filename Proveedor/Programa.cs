@@ -42,9 +42,14 @@ internal static class Programa
             var modelo=Panel.Cargar();
             DateTime cambio=DateTime.MinValue;
             var enviadas=new Dictionary<string,string>();
+            using var actualizar = new EventWaitHandle(false, EventResetMode.AutoReset, Panel.EventoActualizarProveedor);
             while(ciclosSinWidgets<4)
             {
-                Thread.Sleep(TimeSpan.FromSeconds(enviadas.Count==0 ? 15 : 1));
+                if (actualizar.WaitOne(TimeSpan.FromSeconds(enviadas.Count==0 ? 15 : 1)))
+                {
+                    modelo.LimpiarLecturas();
+                    CuotaCodex.SolicitarConsulta();
+                }
                 try
                 {
                     var widgets=WidgetManager.GetDefault().GetWidgetIds();

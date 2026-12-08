@@ -23,6 +23,10 @@ internal static class CuotaCodex
     {
         lock(control) { ultima=null; error=null; ultimaConsulta=default; }
     }
+    internal static void SolicitarConsulta()
+    {
+        lock(control) ultimaConsulta=default;
+    }
     static bool consultando;
     sealed record Limite(int Queda, string Periodo, DateTimeOffset? Reinicio, string Texto);
     static List<Limite>? ultima;
