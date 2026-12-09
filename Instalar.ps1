@@ -1,7 +1,7 @@
 ﻿[CmdletBinding(SupportsShouldProcess)]
-param([string]$Paquete=(Join-Path $PSScriptRoot 'GermanPulso-1.6.10-x64.msix'))
+param([string]$Paquete=(Join-Path $PSScriptRoot 'GermanPulso-1.6.11-x64.msix'))
 $ErrorActionPreference='Stop'
-$huellaPublicada = 'A3D9089F52E7198C05C67CCC0E0CA37064DCB3DDF2732478B02768C1BBD020B6'
+$huellaPublicada = '92181619621434ACCCE8DCCB5C1325E8185C6988F10B1F8B5BBA6AEB4D8D8A04'
 $ruta = (Get-Item -LiteralPath $Paquete).FullName
 $archivo = [IO.File]::Open($ruta, 'Open', 'Read', 'Read')
 try {

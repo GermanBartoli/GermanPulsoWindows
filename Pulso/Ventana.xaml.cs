@@ -231,6 +231,11 @@ public partial class Ventana : Window
         tarjeta.Tag = ficha.Id;
         tarjeta.AllowDrop = true;
         tarjeta.Cursor = System.Windows.Input.Cursors.Hand;
+        tarjeta.GiveFeedback += (_, e) => {
+            e.UseDefaultCursors = false;
+            System.Windows.Input.Mouse.SetCursor(System.Windows.Input.Cursors.Hand);
+            e.Handled = true;
+        };
         Point? inicio = null;
         tarjeta.MouseLeftButtonDown += (_, e) => inicio = e.GetPosition(grilla);
         tarjeta.MouseLeave += (_, _) => inicio = null;
