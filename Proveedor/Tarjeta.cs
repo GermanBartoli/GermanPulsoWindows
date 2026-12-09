@@ -18,12 +18,18 @@ public sealed class Tarjeta : IWidgetProvider
     {
         var ficha=Panel.Catalogo.FirstOrDefault(f => f.Id == modelo.Bloqueo) ?? Panel.Catalogo[1];
         var lectura=modelo.LeerTarjeta(ficha.Id,ahora,true);
+        string alineacion = modelo.AlineacionNativa switch { "Centro" => "Center", "Derecha" => "Right", _ => "Left" };
+        string tamano = modelo.TamanoNativo switch { "Chico" => "Medium", "Grande" => "ExtraLarge", _ => "Large" };
+        string color = modelo.Color(ficha) switch {
+            "#7ADFCC" => "Good", "#C2B0FC" => "Accent", "#8EC8FF" => "Accent",
+            "#FFBB88" => "Warning", "#F4D581" => "Warning", "#FEABC1" => "Attention", _ => "Default"
+        };
         return JsonSerializer.Serialize(new {
             type="AdaptiveCard", version="1.5",
             body=new object[] {
-                new { type="TextBlock", text=ficha.Nombre, isVisible=!lectura.SoloTexto, size="Small", isSubtle=true, wrap=false },
-                new { type="TextBlock", text=lectura.Valor, size="Large", weight="Bolder", wrap=true, maxLines=2, spacing="Small" },
-                new { type="TextBlock", text=lectura.Detalle, isVisible=lectura.Detalle.Length>0, size="Small", wrap=true, maxLines=2, spacing="Small" }
+                new { type="TextBlock", text=ficha.Nombre, horizontalAlignment=alineacion, isVisible=modelo.TituloNativo && !lectura.SoloTexto, size="Small", isSubtle=true, wrap=false },
+                new { type="TextBlock", text=lectura.Valor, horizontalAlignment=alineacion, size=tamano, color, weight="Bolder", wrap=true, maxLines=2, spacing="Small" },
+                new { type="TextBlock", text=lectura.Detalle, horizontalAlignment=alineacion, isVisible=modelo.DetalleNativo && lectura.Detalle.Length>0, size="Small", wrap=true, maxLines=2, spacing="Small" }
             }
         });
     }

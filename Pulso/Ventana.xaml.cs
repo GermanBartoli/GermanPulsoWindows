@@ -29,6 +29,10 @@ public partial class Ventana : Window
     readonly Dictionary<string, Button> secciones = new();
     DateTime siguienteFondo;
     bool aplicandoFondo;
+    bool fijadoEnBloqueo;
+    bool modoNativoAnterior;
+    DateTime proximaConsultaNativa;
+    bool ModoNativo => fijadoEnBloqueo || modelo.PreferirNativo;
     string? ultimaLectura;
     string? errorFondo;
 
@@ -88,7 +92,28 @@ public partial class Ventana : Window
         reloj.Tick += async (_, _) => {
             Refrescar();
             reloj.Interval=TimeSpan.FromSeconds(1);
-            if(!IsEnabled || !modelo.FondoAutomatico || aplicandoFondo || DateTime.Now < siguienteFondo) return;
+            if (!aplicandoFondo && DateTime.Now >= proximaConsultaNativa)
+            {
+                proximaConsultaNativa = DateTime.Now.AddSeconds(3);
+                bool antes = fijadoEnBloqueo;
+                fijadoEnBloqueo = DetectarFijacion();
+                bool activar = ModoNativo && (!modoNativoAnterior || modelo.FondoAutomatico);
+                modoNativoAnterior = ModoNativo;
+                if (activar)
+                {
+                    aplicandoFondo = true;
+                    try {
+                        if (modelo.FondoAutomatico) { modelo.FondoAutomatico = false; modelo.Guardar(); }
+                        foreach (var editor in OwnedWindows.OfType<FondoBloqueo>().ToList())
+                            if (editor.IsEnabled) editor.DialogResult = false;
+                        await FondoBloqueo.RestaurarFotoSiEsDePulso();
+                    }
+                    catch (Exception ex) { errorFondo = ex.Message; }
+                    finally { aplicandoFondo = false; }
+                }
+                if (pagina == "Bloqueo" && (antes != fijadoEnBloqueo || activar)) Mostrar(pagina);
+            }
+            if(ModoNativo || !IsEnabled || !modelo.FondoAutomatico || aplicandoFondo || DateTime.Now < siguienteFondo) return;
             siguienteFondo=DateTime.Now.AddSeconds(1);
             var ficha=Panel.Catalogo.First(f => f.Id == modelo.Bloqueo);
             string clave=ficha.Id+modelo.Color(ficha)+modelo.LeerTarjeta(ficha.Id,DateTime.Now,true);
@@ -469,6 +494,27 @@ public partial class Ventana : Window
         Contenido.Children.Add(Caja(lista));
     }
 
+    static bool DetectarFijacion()
+    {
+        // En Windows 11 el host de bloqueo guarda las posiciones por id de instancia.
+        // La carpeta del proveedor permite distinguir esos ids de los de otros widgets.
+        const string bloqueo = @"Software\Microsoft\Windows\CurrentVersion\Lock Screen";
+        const string posiciones = @"Software\Microsoft\Windows\CurrentVersion\Dsh\Widgets\Properties\3A44A231-7D1F-4DF3-A8C0-465BEBA4664A";
+        try {
+            using var ajustes = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(bloqueo);
+            if (ajustes?.GetValue("LockScreenWidgetsEnabled") is 0) return false;
+            using var host = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(posiciones);
+            if (host == null) return false;
+            var paquete = Windows.ApplicationModel.Package.Current.Id.FamilyName;
+            var sesiones = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                @"Packages\Microsoft.WidgetsPlatformRuntime_8wekyb3d8bbwe\LocalState\WidgetSessions",
+                paquete + "!Pulso!!PulsoPersonal");
+            return host.GetSubKeyNames().Any(id => Guid.TryParse(id, out _) &&
+                System.IO.File.Exists(System.IO.Path.Combine(sesiones, id + ".dat")));
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException or System.Security.SecurityException) { return false; }
+    }
+
     void MostrarBloqueo()
     {
         var columna=new StackPanel();
@@ -476,19 +522,65 @@ public partial class Ventana : Window
         var lista=new ComboBox { Margin=new Thickness(0,12,0,14), HorizontalAlignment=HorizontalAlignment.Left, MinWidth=210, DisplayMemberPath="Nombre", SelectedValuePath="Id", ItemsSource=Panel.Catalogo, SelectedValue=modelo.Bloqueo };
         AutomationProperties.SetName(lista,"Contenido del bloqueo");
         columna.Children.Add(lista);
-        var vista=Texto("",27); columna.Children.Add(vista);
-        var detalle=Texto("",14,"#B8C4C8"); columna.Children.Add(detalle);
+        var previa = new StackPanel();
+        var titulo = Texto("",13);
+        previa.Children.Add(titulo);
+        var vista = Texto("",27);
+        vista.FontWeight = FontWeights.SemiBold;
+        previa.Children.Add(vista);
+        var detalle=Texto("",12,"#B8C4C8"); previa.Children.Add(detalle);
+        var tarjeta = Caja(previa, "#182024");
+        tarjeta.HorizontalAlignment = HorizontalAlignment.Left;
+        tarjeta.Width = 290;
+        tarjeta.Margin = new Thickness(0,0,0,10);
+        columna.Children.Add(tarjeta);
         actualizaciones.Add(() => {
             var ficha=Panel.Catalogo.FirstOrDefault(x => x.Id == modelo.Bloqueo) ?? Panel.Catalogo[1];
             var lectura=modelo.LeerTarjeta(ficha.Id,DateTime.Now,true);
+            titulo.Text = ficha.Nombre;
+            titulo.Visibility = modelo.TituloNativo && !lectura.SoloTexto ? Visibility.Visible : Visibility.Collapsed;
+            detalle.Visibility = modelo.DetalleNativo && lectura.Detalle.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            vista.FontSize = modelo.TamanoNativo switch { "Chico" => 20, "Grande" => 32, _ => 27 };
+            titulo.TextAlignment = vista.TextAlignment = detalle.TextAlignment = modelo.AlineacionNativa switch {
+                "Centro" => TextAlignment.Center, "Derecha" => TextAlignment.Right, _ => TextAlignment.Left
+            };
             vista.Text=lectura.Valor; vista.Foreground=Pincel(modelo.Color(ficha)); detalle.Text=lectura.Detalle;
         });
         lista.SelectionChanged+=(_,_) => { if(lista.SelectedValue is string id) { modelo.Bloqueo=id; Guardar(); } };
-        columna.Children.Add(Boton("Editar widget de bloqueo…",()=>Editar(Panel.Catalogo.First(f=>f.Id==modelo.Bloqueo),true)));
-        var guia=Texto("En Configuración de Windows, abrí los widgets de pantalla de bloqueo, elegí Agregar widget y seleccioná Germán Pulso. El contenido elegido será visible con el equipo bloqueado.",14,"#BDC8CE");
+        var formato = new WrapPanel { Margin = new Thickness(0,0,0,8) };
+        void Selector(string etiqueta, string[] opciones, string valor, Action<string> cambiar)
+        {
+            formato.Children.Add(Texto(etiqueta,14));
+            var selector = new ComboBox { ItemsSource = opciones, SelectedItem = valor, Margin = new Thickness(6,0,14,0) };
+            AutomationProperties.SetName(selector, etiqueta);
+            selector.SelectionChanged += (_, _) => { if (selector.SelectedItem is string opcion) { cambiar(opcion); Guardar(); } };
+            formato.Children.Add(selector);
+        }
+        Selector("Tamaño del valor", ["Chico","Normal","Grande"], modelo.TamanoNativo, v => modelo.TamanoNativo = v);
+        Selector("Alineación", ["Izquierda","Centro","Derecha"], modelo.AlineacionNativa, v => modelo.AlineacionNativa = v);
+        void Casilla(string nombre, bool valor, Action<bool> cambiar)
+        {
+            var casilla = new CheckBox { Content = nombre, IsChecked = valor, Margin = new Thickness(0,0,12,0) };
+            casilla.Click += (_, _) => { cambiar(casilla.IsChecked == true); Guardar(); };
+            formato.Children.Add(casilla);
+        }
+        Casilla("Título", modelo.TituloNativo, v => modelo.TituloNativo = v);
+        Casilla("Detalle", modelo.DetalleNativo, v => modelo.DetalleNativo = v);
+        columna.Children.Add(formato);
+        columna.Children.Add(Boton("Personalizar tarjeta nativa",()=>Editar(Panel.Catalogo.First(f=>f.Id==modelo.Bloqueo),true)));
+        var guia=Texto("Windows adapta el acento al tema y organiza las tarjetas. En Configuración de Windows, abrí los widgets de pantalla de bloqueo, elegí Agregar widget y seleccioná Germán Pulso. El contenido elegido será visible con el equipo bloqueado.",14,"#BDC8CE");
         guia.Margin=new Thickness(0,20,0,12); columna.Children.Add(guia);
         var abrir=Boton("Abrir configuración de bloqueo",() => Process.Start(new ProcessStartInfo("ms-settings:lockscreen") { UseShellExecute=true }));
         abrir.HorizontalAlignment=HorizontalAlignment.Left; columna.Children.Add(abrir);
+        var nativo = new CheckBox { Content = fijadoEnBloqueo ? "Widget nativo fijado en el bloqueo" : "Usar el widget nativo de Windows",
+            IsChecked = ModoNativo, IsEnabled = !fijadoEnBloqueo, Margin = new Thickness(0,10,0,8) };
+        nativo.Click += (_, _) => {
+            modelo.PreferirNativo = nativo.IsChecked == true;
+            modelo.Guardar();
+            proximaConsultaNativa = default;
+            Mostrar(pagina);
+        };
+        columna.Children.Add(nativo);
         var fondo=Boton("Editar diseño del bloqueo…",() => {
             var seleccion=Panel.Catalogo.First(f => f.Id == modelo.Bloqueo);
             try { FondoBloqueo.ConservarFoto(); }
@@ -496,8 +588,8 @@ public partial class Ventana : Window
             if(new FondoBloqueo(modelo,seleccion) { Owner=this }.ShowDialog()==true)
             { siguienteFondo=DateTime.Now.AddSeconds(1); errorFondo=null; Mostrar(pagina); }
         });
-        fondo.HorizontalAlignment=HorizontalAlignment.Left; columna.Children.Add(fondo);
-        if(modelo.FondoAutomatico) columna.Children.Add(Boton("Detener actualización del fondo",() => { modelo.FondoAutomatico=false; modelo.Guardar(); Mostrar(pagina); }));
+        fondo.IsEnabled = !ModoNativo; fondo.HorizontalAlignment=HorizontalAlignment.Left; columna.Children.Add(fondo);
+        if(!ModoNativo && modelo.FondoAutomatico) columna.Children.Add(Boton("Detener actualización del fondo",() => { modelo.FondoAutomatico=false; modelo.Guardar(); Mostrar(pagina); }));
         if(errorFondo!=null) columna.Children.Add(Texto($"Se detuvo la actualización del fondo. {errorFondo}",13));
         Contenido.Children.Add(Caja(columna));
     }

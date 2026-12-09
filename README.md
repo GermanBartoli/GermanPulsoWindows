@@ -5,7 +5,7 @@
 <p align="center"><strong>Llevá tus widgets de cuota, reloj, memoria y temperatura al escritorio de Windows.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/GermanBartoli/GermanPulsoWindows/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-v1.6.15-235b85?style=flat-square" alt="Última versión publicada" /></a>
+  <a href="https://github.com/GermanBartoli/GermanPulsoWindows/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-v1.6.16-235b85?style=flat-square" alt="Última versión publicada" /></a>
   <img src="https://img.shields.io/badge/Proyecto-Windows%2011%20x64-235b85?style=flat-square" alt="Proyecto · Windows 11 x64" />
   <img src="https://img.shields.io/badge/Funci%C3%B3n-Widgets%20de%20escritorio-235b85?style=flat-square" alt="Función · Widgets de escritorio" />
   <img src="https://img.shields.io/badge/Funci%C3%B3n-Sensores%20de%20temperatura-235b85?style=flat-square" alt="Función · Sensores de temperatura" />
@@ -36,6 +36,14 @@ Panel de widgets personales para Windows 11 x64, escrito en C# con .NET 10, WPF 
 - En **Editar → Actualizar cada (segundos)** ingresá un intervalo independiente para cada widget, entre 1 y 86400 segundos. En Codex controla la frecuencia de consulta de la cuota.
 - **Bloqueo** elige el contenido de la tarjeta pequeña. Abrí **Configuración → Personalización → Pantalla de bloqueo → Widgets → Agregar widget** y seleccioná **Germán Pulso** si aparece en el catálogo del equipo. La fijación la administra Windows.
 - Si el selector de Windows no ofrece la tarjeta, **Editar diseño del bloqueo…** permite arrastrar la tarjeta sobre tu foto original, ubicarla a la izquierda o derecha del clima, ajustar el tamaño y elegir si se muestran el título y el detalle. Presioná **Aplicar a mi bloqueo** para guardar el diseño. Las posiciones junto al clima son aproximadas y podés afinarlas con las flechas al seleccionar la tarjeta. Podés activar la actualización según el intervalo del widget mientras la app esté abierta y detenerla desde **Bloqueo**. Para volver a tu imagen anterior, elegila desde Personalización.
+
+### Personalizar la tarjeta nativa
+
+En **Bloqueo**, elegí el contenido y usá **Personalizar tarjeta nativa** para cambiar el formato de los datos y el acento. Podés ajustar el tamaño del valor, la alineación, el título y el detalle desde la misma sección. Windows adapta el color al tema y administra la ubicación de la tarjeta. La imagen del calendario en el selector es una captura de presentación.
+
+![Germán Pulso en el selector de widgets de la pantalla de bloqueo de Windows](docs/readme/widget-nativo.png)
+
+Al detectar la tarjeta fijada en el bloqueo, Pulso desactiva el diseño sobre la foto y detiene su actualización. Si el equipo no informa la fijación, podés seleccionar **Usar el widget nativo de Windows** en Pulso. Al pasar al modo nativo, Pulso restaura la foto original solo si el fondo actual coincide con la última imagen generada por la aplicación.
 
 ## Instalar
 

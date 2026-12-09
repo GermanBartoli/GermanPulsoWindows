@@ -53,6 +53,11 @@ public class Panel
     public string Evento { get; set; } = "Mi evento";
     public DateTime Fecha { get; set; } = DateTime.Today.AddDays(7);
     public DisenoBloqueo Diseno { get; set; } = new();
+    public bool PreferirNativo { get; set; }
+    public bool TituloNativo { get; set; } = true;
+    public bool DetalleNativo { get; set; } = true;
+    public string TamanoNativo { get; set; } = "Normal";
+    public string AlineacionNativa { get; set; } = "Izquierda";
     public bool FondoAutomatico { get; set; }
     public string Tema { get; set; } = "Oscuro";
     internal const string EventoActualizarProveedor = @"Local\GermanPulso.ActualizarProveedor";

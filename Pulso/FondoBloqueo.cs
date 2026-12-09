@@ -25,6 +25,17 @@ internal sealed class FondoBloqueo : Window
         if(File.Exists(Original)) return;
         File.WriteAllBytes(Original,memoria.ToArray());
     }
+    internal static async System.Threading.Tasks.Task RestaurarFotoSiEsDePulso()
+    {
+        var ultima = Path.Combine(Path.GetDirectoryName(Original)!, "bloqueo.png");
+        if (!File.Exists(ultima) || !File.Exists(Original)) return;
+        using var actual = LockScreen.GetImageStream().AsStreamForRead();
+        using var generada = File.OpenRead(ultima);
+        using var hash = System.Security.Cryptography.SHA256.Create();
+        if (!hash.ComputeHash(actual).AsSpan().SequenceEqual(hash.ComputeHash(generada))) return;
+        using var foto = File.OpenRead(Original);
+        await LockScreen.SetImageStreamAsync(foto.AsRandomAccessStream());
+    }
     public FondoBloqueo(Panel panel, Ficha ficha)
     {
         Title="Diseño del bloqueo"; Width=890; Height=660; MinWidth=600; MinHeight=520;
