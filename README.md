@@ -5,7 +5,7 @@
 <p align="center"><strong>Llevá tus widgets de cuota, reloj, memoria y temperatura al escritorio de Windows.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/GermanBartoli/GermanPulsoWindows/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-v1.6.16-235b85?style=flat-square" alt="Última versión publicada" /></a>
+  <a href="https://github.com/GermanBartoli/GermanPulsoWindows/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-v1.6.17-235b85?style=flat-square" alt="Última versión publicada" /></a>
   <img src="https://img.shields.io/badge/Tecnolog%C3%ADa-C%23%20%2B%20.NET%2010-235b85?style=flat-square" alt="Tecnología · C# + .NET 10" />
   <img src="https://img.shields.io/badge/Proyecto-Windows%2011%20x64-235b85?style=flat-square" alt="Proyecto · Windows 11 x64" />
   <img src="https://img.shields.io/badge/Funci%C3%B3n-Widgets%20de%20escritorio-235b85?style=flat-square" alt="Función · Widgets de escritorio" />
