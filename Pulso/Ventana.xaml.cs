@@ -74,7 +74,6 @@ public partial class Ventana : Window
             if(WindowState!=WindowState.Minimized) estadoAnterior=WindowState;
             else if(modelo.OcultarAlMinimizar) Hide();
         };
-        ContentRendered += AlMostrarPorPrimeraVez;
         Mostrar(pagina);
         reloj.Tick += async (_, _) => {
             Refrescar();
@@ -102,6 +101,7 @@ public partial class Ventana : Window
         foreach (var ficha in Panel.Catalogo.Where(f => modelo.Opciones(f.Id).Escritorio)
                      .OrderByDescending(f => modelo.Opciones(f.Id).X.HasValue && modelo.Opciones(f.Id).Y.HasValue))
             CrearFlotante(ficha);
+        ActivarSensores();
     }
     void ActualizarYa()
     {
@@ -112,11 +112,6 @@ public partial class Ventana : Window
         Refrescar();
         if (System.Threading.EventWaitHandle.TryOpenExisting(Panel.EventoActualizarProveedor, out var evento))
             using (evento) evento.Set();
-    }
-    void AlMostrarPorPrimeraVez(object? origen, EventArgs evento)
-    {
-        ContentRendered -= AlMostrarPorPrimeraVez;
-        ActivarSensores();
     }
     void ActivarSensores()
     {
@@ -131,7 +126,7 @@ public partial class Ventana : Window
             });
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { }
-        catch (Exception ex) { MessageBox.Show(this,$"No se pudo activar la lectura de sensores. {ex.Message}"); }
+        catch (Exception ex) { MessageBox.Show($"No se pudo activar la lectura de sensores. {ex.Message}"); }
     }
     void ActualizarOrden()
     {

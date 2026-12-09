@@ -5,7 +5,7 @@
 <p align="center"><strong>Llevá tus widgets de cuota, reloj, memoria y temperatura al escritorio de Windows.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/GermanBartoli/GermanPulsoWindows/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-v1.6.8-235b85?style=flat-square" alt="Última versión publicada" /></a>
+  <a href="https://github.com/GermanBartoli/GermanPulsoWindows/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-v1.6.9-235b85?style=flat-square" alt="Última versión publicada" /></a>
   <img src="https://img.shields.io/badge/Proyecto-Windows%2011%20x64-235b85?style=flat-square" alt="Proyecto · Windows 11 x64" />
   <img src="https://img.shields.io/badge/Funci%C3%B3n-Widgets%20de%20escritorio-235b85?style=flat-square" alt="Función · Widgets de escritorio" />
   <img src="https://img.shields.io/badge/Funci%C3%B3n-Sensores%20de%20temperatura-235b85?style=flat-square" alt="Función · Sensores de temperatura" />
@@ -29,7 +29,7 @@ Panel de widgets personales para Windows 11 x64, escrito en C# con .NET 10, WPF 
 - En **Editar → Tipos**, elegí **Escritorio** o **Pantalla de bloqueo** y abrí **Elegir tipo…**. La galería muestra las variantes del widget con sus datos. Guardar aplica la selección de cada destino. Para Codex, **Tiempo hasta el reinicio** conserva el porcentaje y la fecha y agrega los días, horas y minutos que faltan para cada límite informado.
 - **Escritorio** agrega ventanas flotantes independientes. Arrastralas para ubicarlas, hacé doble clic para editarlas o usá el menú contextual para quitarlas. La app recuerda sus posiciones, su ancho y la opción de mantenerlas sobre otras ventanas.
 - **Actualizar ya** vuelve a consultar los valores de los widgets sin esperar al próximo intervalo.
-- En **Configuración → Barra de tareas**, activá **Iniciar Pulso en la bandeja, con el panel oculto** para arrancar en segundo plano. Los widgets de escritorio siguen visibles. El aviso de permisos para los sensores aparece al abrir el panel por primera vez.
+- En **Configuración → Barra de tareas**, activá **Iniciar Pulso en la bandeja, con el panel oculto** para arrancar en segundo plano. Los widgets de escritorio siguen visibles. Pulso inicia el lector de sensores aunque el panel esté oculto. Si Windows solicita permiso, aceptalo para ver las temperaturas en los widgets.
 - **Bandeja** permite marcar varios widgets a la vez. Cada uno tiene su propio ícono con información al pasar el puntero. La selección se conserva al reiniciar. El ícono de Pulso está siempre disponible mientras se ejecuta. Un clic abre el panel y otro lo oculta. Elegí **Salir** desde el menú contextual para cerrar Pulso.
 - **Configuración** permite elegir el tema claro u oscuro, decidir qué hace la cruz y dónde queda la ventana al minimizar, exportar o importar los ajustes y borrar la caché de lecturas. El backup incluye el contenido y el diseño de los widgets. La foto original permanece en el equipo.
 - En **Editar → Actualizar cada (segundos)** ingresá un intervalo independiente para cada widget, entre 1 y 86400 segundos. En Codex controla la frecuencia de consulta de la cuota.

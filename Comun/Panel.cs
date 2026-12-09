@@ -108,6 +108,11 @@ public class Panel
         if(lecturas.TryGetValue(clave,out var previa) && ahora>=previa.Momento && (ahora-previa.Momento).TotalSeconds<Intervalo(id))
             return previa.Dato;
         var lectura=Formatear(LeerContenido(id,ahora,tipo),tipo);
+        if (id.StartsWith("temp-", StringComparison.Ordinal) && lectura.Valor == "—")
+        {
+            lecturas.Remove(clave);
+            return lectura;
+        }
         lecturas[clave]=(ahora,lectura);
         return lectura;
     }
