@@ -33,7 +33,10 @@ begin
   if CurPageID = wpReady then
     if Exec(PowerShell, '-NoProfile -NonInteractive -Command "$env:PSModulePath = Join-Path $PSHOME ''Modules''; if (!(Get-AppxPackage GermanBartoli.GermanPulso)) { exit 1 }"',
       ExpandConstant('{sys}'), SW_HIDE, ewWaitUntilTerminated, Codigo) and (Codigo = 0) then
+    begin
+      WizardForm.ReadyLabel.Caption := 'Germán Pulso ya está instalado. Al elegir Actualizar, Windows cerrará los componentes de Pulso que estén en uso y conservará tu configuración.';
       WizardForm.NextButton.Caption := '&Actualizar';
+    end;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -49,7 +52,7 @@ begin
   if not ExecAndCaptureOutput(PowerShell, Parametros, ExpandConstant('{sys}'), SW_HIDE, ewWaitUntilTerminated, Codigo, Salida)
     or (Codigo <> 0) then
   begin
-    Result := 'Windows no pudo instalar Germán Pulso. Extraé todo el ZIP y cerrá Pulso antes de reintentar.';
+    Result := 'Windows no pudo instalar Germán Pulso. Revisá el detalle de Windows antes de reintentar.';
     for I := 0 to GetArrayLength(Salida.StdErr) - 1 do
       Result := Result + #13#10 + Salida.StdErr[I];
   end;

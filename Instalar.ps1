@@ -23,7 +23,7 @@ try {
         $verificado = [IO.File]::Open($copia, 'Open', 'Read', 'Read')
         try {
             if ((Get-FileHash -InputStream $verificado -Algorithm SHA256).Hash -ne $huellaPublicada) { throw 'La copia del MSIX no superó la verificación.' }
-            Add-AppxPackage -Path $copia -AllowUnsigned
+            Add-AppxPackage -Path $copia -AllowUnsigned -ForceTargetApplicationShutdown
         } finally { $verificado.Dispose() }
     } finally {
         [IO.File]::Delete($copia)

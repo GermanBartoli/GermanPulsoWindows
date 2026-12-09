@@ -5,7 +5,7 @@
 <p align="center"><strong>Llevá tus widgets de cuota, reloj, memoria y temperatura al escritorio de Windows.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/GermanBartoli/GermanPulsoWindows/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-v1.6.18-235b85?style=flat-square" alt="Última versión publicada" /></a>
+  <a href="https://github.com/GermanBartoli/GermanPulsoWindows/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-v1.6.19-235b85?style=flat-square" alt="Última versión publicada" /></a>
   <img src="https://img.shields.io/badge/Tecnolog%C3%ADa-C%23%20%2B%20.NET%2010-235b85?style=flat-square" alt="Tecnología · C# + .NET 10" />
   <img src="https://img.shields.io/badge/Proyecto-Windows%2011%20x64-235b85?style=flat-square" alt="Proyecto · Windows 11 x64" />
   <img src="https://img.shields.io/badge/Funci%C3%B3n-Widgets%20de%20escritorio-235b85?style=flat-square" alt="Función · Widgets de escritorio" />
@@ -52,7 +52,9 @@ Al detectar la tarjeta fijada en el bloqueo, Pulso desactiva el diseño sobre la
 
 1. Descargá el ZIP **GermanPulso-`versión`-win-x64.zip** de la [última release](https://github.com/GermanBartoli/GermanPulsoWindows/releases/latest) y elegí **Extraer todo**.
 2. Abrí **GermanPulso-Setup.exe** junto a la carpeta **Paquete**, aceptá el permiso de administrador con tu cuenta y elegí **Instalar**. Necesitás Windows 11 x64 y [Microsoft Windows App Runtime 2.7 x64](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads).
-3. Abrí **Germán Pulso** desde Inicio. Para actualizar, elegí **Salir** en la bandeja y ejecutá el asistente del nuevo ZIP. Windows actualiza el mismo paquete y conserva los ajustes y el registro del proveedor de widgets. Podés desinstalarlo desde **Aplicaciones instaladas**.
+3. Abrí **Germán Pulso** desde Inicio. Para actualizar, ejecutá el asistente del nuevo ZIP y elegí **Actualizar**. Windows cierra los componentes de Pulso que estén en uso, actualiza el mismo paquete y conserva los ajustes y el registro del proveedor de widgets. Podés desinstalarlo desde **Aplicaciones instaladas**.
+
+Para actualizar desde una compilación local, ejecutá como administrador el `Instalar.ps1` generado junto al MSIX por `Publicar.ps1`. Ambos corresponden a esa misma compilación. El acceso de Inicio sigue abriendo el paquete registrado.
 
 **Firma e integridad.** El asistente comprueba el SHA-256 del MSIX de esta versión antes de instalarlo. El asistente y el MSIX se distribuyen sin firma de editor. Se conserva la identidad del paquete privado de Windows 11 para actualizar instalaciones anteriores. Windows puede mostrar «Editor desconocido». Descargá el ZIP desde la release oficial. El SHA-256 publicado permite comprobar que recibiste exactamente ese archivo. Una firma de editor permite verificar además quién lo publicó.
 
