@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 
@@ -187,9 +188,10 @@ public partial class Ventana : Window
             indicador.Actualizar(ficha, modelo);
         }
     }
-    void Mostrar(string nombre)
+    void Mostrar(string nombre, Ficha? seleccion = null)
     {
         if (nombre != "Mis widgets") editandoSecciones=false;
+        Border? destacada = null;
         pagina=nombre;
         Titulo.Text=nombre == "Bloqueo" ? "Pantalla de bloqueo" : nombre;
         Descripcion.Text=nombre switch {
@@ -224,6 +226,7 @@ public partial class Ventana : Window
             {
                 var tarjeta = Tarjeta(f, nombre == "Escritorio");
                 if (editandoSecciones) PrepararArrastre(tarjeta, f, grilla);
+                if (f.Id == seleccion?.Id) destacada = tarjeta;
                 grilla.Children.Add(tarjeta);
             }
             Contenido.Children.Add(grilla);
@@ -232,6 +235,28 @@ public partial class Ventana : Window
         else if(nombre=="Configuración") MostrarConfiguracion();
         else MostrarBloqueo();
         Refrescar();
+        if (destacada != null && seleccion != null)
+        {
+            UpdateLayout();
+            destacada.BringIntoView();
+            ResaltarBorde(destacada, Pincel(modelo.Color(seleccion)));
+        }
+    }
+    static void ResaltarBorde(Border tarjeta, SolidColorBrush acento)
+    {
+        var normal = (SolidColorBrush)tarjeta.BorderBrush;
+        var pincel = normal.Clone();
+        tarjeta.BorderBrush = pincel;
+        var duracion = TimeSpan.FromMilliseconds(850);
+        var color = new ColorAnimation(acento.Color, normal.Color, duracion) { RepeatBehavior = new RepeatBehavior(2) };
+        var grosor = new ThicknessAnimation(new Thickness(3), new Thickness(1), duracion) {
+            RepeatBehavior = new RepeatBehavior(2), FillBehavior = FillBehavior.Stop
+        };
+        color.Completed += (_, _) => {
+            if (tarjeta.BorderBrush == pincel) tarjeta.BorderBrush = normal;
+        };
+        pincel.BeginAnimation(SolidColorBrush.ColorProperty, color);
+        tarjeta.BeginAnimation(Border.BorderThicknessProperty, grosor);
     }
     void PrepararArrastre(Border tarjeta, Ficha ficha, System.Windows.Controls.Primitives.UniformGrid grilla)
     {
@@ -371,6 +396,7 @@ public partial class Ventana : Window
     void CrearFlotante(Ficha f)
     {
         var ventana=new Flotante(modelo,f,() => modelo.Guardar(),() => Alternar(f),() => { Abrir(); Editar(f); });
+        ventana.Seleccionado += () => { Abrir(); Mostrar("Mis widgets", f); };
         flotantes[f.Id]=ventana; ventana.Actualizar(); ventana.Show(); ActualizarOrden(); ventana.UpdateLayout();
         var p=modelo.Opciones(f.Id);
         if (!p.X.HasValue || !p.Y.HasValue) Ubicar(ventana,false);

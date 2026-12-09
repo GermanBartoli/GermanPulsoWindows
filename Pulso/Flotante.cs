@@ -15,6 +15,7 @@ public sealed class Flotante : Window
     readonly FrameworkElement titulo;
     readonly TextBlock valor=Ventana.Texto("",29);
     readonly TextBlock detalle=Ventana.Texto("",12,"#BEC9D0");
+    internal event Action? Seleccionado;
     public Flotante(Panel modelo,Ficha ficha, Action movido, Action quitar, Action editar)
     {
         this.modelo=modelo; this.ficha=ficha;
@@ -39,9 +40,24 @@ public sealed class Flotante : Window
             var hwnd=new WindowInteropHelper(this).Handle;
             if(MonitorFromWindow(hwnd,0)==IntPtr.Zero) { Left=area.Left+20; Top=area.Top+20; }
         };
-        MouseLeftButtonDown+=(_,e) => {
-            if(e.ClickCount==2) { editar(); return; }
-            DragMove(); p.X=Left; p.Y=Top; movido();
+        Point? inicio = null;
+        MouseLeftButtonDown += (_, e) => {
+            if (CaptureMouse()) inicio = e.GetPosition(this);
+        };
+        LostMouseCapture += (_, _) => inicio = null;
+        MouseMove += (_, e) => {
+            if (inicio is not Point punto || e.LeftButton != MouseButtonState.Pressed) return;
+            var distancia = e.GetPosition(this) - punto;
+            if (Math.Abs(distancia.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                Math.Abs(distancia.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            ReleaseMouseCapture();
+            DragMove();
+            p.X=Left; p.Y=Top; movido();
+        };
+        MouseLeftButtonUp += (_, _) => {
+            if (inicio == null) return;
+            ReleaseMouseCapture();
+            Seleccionado?.Invoke();
         };
     }
     IntPtr ultimaActiva;
