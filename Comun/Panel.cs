@@ -40,6 +40,15 @@ public class Panel
     public static readonly string[] Colores = Catalogo.Select(f => f.Color).Distinct().ToArray();
     static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-AR");
     public static string Ruta => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GermanPulso", "panel.json");
+    public List<string> OrdenSecciones { get; set; } = [];
+    public IEnumerable<Ficha> SeccionesOrdenadas()
+    {
+        var pendientes = Catalogo.ToDictionary(ficha => ficha.Id);
+        foreach (var id in OrdenSecciones ?? [])
+            if (id != null && pendientes.Remove(id, out var ficha)) yield return ficha;
+        foreach (var ficha in Catalogo)
+            if (pendientes.ContainsKey(ficha.Id)) yield return ficha;
+    }
     public string Nota { get; set; } = "";
     public string Evento { get; set; } = "Mi evento";
     public DateTime Fecha { get; set; } = DateTime.Today.AddDays(7);

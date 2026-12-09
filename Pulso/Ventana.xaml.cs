@@ -33,6 +33,8 @@ public partial class Ventana : Window
 
 
     string pagina = "Mis widgets";
+    bool editandoSecciones;
+    Border? origenArrastre;
     bool salir;
     Process? lectorTermico;
     internal static SolidColorBrush Pincel(string color) => Paleta.Pincel(color);
@@ -180,9 +182,11 @@ public partial class Ventana : Window
     }
     void Mostrar(string nombre)
     {
+        if (nombre != "Mis widgets") editandoSecciones=false;
         pagina=nombre;
         Titulo.Text=nombre == "Bloqueo" ? "Pantalla de bloqueo" : nombre;
         Descripcion.Text=nombre switch {
+            "Mis widgets" when editandoSecciones => "Arrastrá un cuadro al lugar de otro. Cada movimiento se guarda automáticamente.",
             "Mis widgets" => "Elegí un widget para cambiar su aspecto y dónde verlo.",
             "Configuración" => "Personalizá Pulso y administrá tus datos.",
             "Escritorio" => "Activá tus widgets y arrastralos hasta donde los quieras.",
@@ -199,18 +203,69 @@ public partial class Ventana : Window
             activar.HorizontalAlignment=HorizontalAlignment.Left;
             activar.ToolTip="Inicia el lector de temperaturas con permisos de administrador hasta que cierres Pulso.";
             acciones.Children.Add(activar);
+            if (nombre == "Mis widgets")
+                acciones.Children.Add(Boton(editandoSecciones ? "Listo" : "Editar secciones", () => {
+                    editandoSecciones = !editandoSecciones;
+                    Mostrar(nombre);
+                }));
             Contenido.Children.Add(acciones);
         }
         if (nombre == "Mis widgets" || nombre == "Escritorio")
         {
             var grilla=new System.Windows.Controls.Primitives.UniformGrid { Columns=ActualWidth >= 1180 ? 3 : 2 };
-            foreach (var f in Panel.Catalogo) grilla.Children.Add(Tarjeta(f, nombre == "Escritorio"));
+            foreach (var f in nombre == "Mis widgets" ? modelo.SeccionesOrdenadas() : Panel.Catalogo)
+            {
+                var tarjeta = Tarjeta(f, nombre == "Escritorio");
+                if (editandoSecciones) PrepararArrastre(tarjeta, f, grilla);
+                grilla.Children.Add(tarjeta);
+            }
             Contenido.Children.Add(grilla);
         }
         else if (nombre == "Bandeja") MostrarBandeja();
         else if(nombre=="Configuración") MostrarConfiguracion();
         else MostrarBloqueo();
         Refrescar();
+    }
+    void PrepararArrastre(Border tarjeta, Ficha ficha, System.Windows.Controls.Primitives.UniformGrid grilla)
+    {
+        tarjeta.Tag = ficha.Id;
+        tarjeta.AllowDrop = true;
+        tarjeta.Cursor = System.Windows.Input.Cursors.Hand;
+        Point? inicio = null;
+        tarjeta.MouseLeftButtonDown += (_, e) => inicio = e.GetPosition(grilla);
+        tarjeta.MouseLeave += (_, _) => inicio = null;
+        tarjeta.MouseMove += (_, e) => {
+            if (inicio is not Point punto || e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
+            var distancia = e.GetPosition(grilla) - punto;
+            if (Math.Abs(distancia.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                Math.Abs(distancia.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            inicio = null;
+            origenArrastre = tarjeta;
+            try { DragDrop.DoDragDrop(tarjeta, new DataObject("Pulso.Seccion", ficha.Id), DragDropEffects.Move); }
+            finally { origenArrastre = null; }
+        };
+        tarjeta.DragOver += (_, e) => {
+            e.Effects = origenArrastre != null ? DragDropEffects.Move : DragDropEffects.None;
+            if (origenArrastre != null)
+            {
+                var y = e.GetPosition(Desplazamiento).Y;
+                if (y < 40) Desplazamiento.LineUp();
+                else if (y > Desplazamiento.ActualHeight - 40) Desplazamiento.LineDown();
+                if (origenArrastre != tarjeta) tarjeta.BorderBrush = Pincel("#7ADFCC");
+            }
+            e.Handled = true;
+        };
+        tarjeta.DragLeave += (_, _) => tarjeta.BorderBrush = Pincel("#373E44");
+        tarjeta.Drop += (_, e) => {
+            tarjeta.BorderBrush = Pincel("#373E44");
+            if (origenArrastre == null || origenArrastre == tarjeta) return;
+            int destino = grilla.Children.IndexOf(tarjeta);
+            grilla.Children.Remove(origenArrastre);
+            grilla.Children.Insert(destino, origenArrastre);
+            modelo.OrdenSecciones = grilla.Children.Cast<Border>().Select(caja => (string)caja.Tag).ToList();
+            modelo.Guardar();
+            e.Handled = true;
+        };
     }
     Border Tarjeta(Ficha f, bool escritorio)
     {
@@ -235,6 +290,7 @@ public partial class Ventana : Window
             if(escritorio) Alternar(f); else Editar(f);
         });
         AutomationProperties.SetName(accion,$"{accion.Content} {f.Nombre}");
+        if (editandoSecciones) accion.Visibility=Visibility.Collapsed;
         accion.Margin=new Thickness(4,0,0,0); DockPanel.SetDock(accion,Dock.Right); pie.Children.Add(accion);
         if(escritorio)
         {
