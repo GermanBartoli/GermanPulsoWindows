@@ -7,7 +7,7 @@
       <TextBlock Text="Pulso" FontWeight="SemiBold" FontSize="28" Margin="10,0,0,0"/></StackPanel>
      <TextBlock Text="Germán Pulso para Windows" Foreground="{DynamicResource PulsoA8B2B7}" FontSize="12" Margin="0,9,0,0"/>
     </StackPanel>
-    <TextBlock DockPanel.Dock="Bottom" Text="Versión 1.6.11" Foreground="{DynamicResource Pulso9CA6AC}" Margin="8"/>
+    <TextBlock DockPanel.Dock="Bottom" Text="Versión 1.6.12" Foreground="{DynamicResource Pulso9CA6AC}" Margin="8"/>
     <StackPanel x:Name="Navegacion"/>
    </DockPanel>
   </Border>
@@ -18,5 +18,8 @@
     <StackPanel x:Name="Contenido"/>
    </StackPanel>
   </ScrollViewer>
+  <Canvas x:Name="CapaArrastre" Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True">
+   <Rectangle x:Name="VistaArrastre" Visibility="Collapsed" Opacity="0.87" AutomationProperties.Name="Tarjeta en movimiento"/>
+  </Canvas>
  </Grid>
 </Window>

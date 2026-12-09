@@ -5,7 +5,7 @@
 <p align="center"><strong>Llevá tus widgets de cuota, reloj, memoria y temperatura al escritorio de Windows.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/GermanBartoli/GermanPulsoWindows/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-v1.6.11-235b85?style=flat-square" alt="Última versión publicada" /></a>
+  <a href="https://github.com/GermanBartoli/GermanPulsoWindows/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-v1.6.12-235b85?style=flat-square" alt="Última versión publicada" /></a>
   <img src="https://img.shields.io/badge/Proyecto-Windows%2011%20x64-235b85?style=flat-square" alt="Proyecto · Windows 11 x64" />
   <img src="https://img.shields.io/badge/Funci%C3%B3n-Widgets%20de%20escritorio-235b85?style=flat-square" alt="Función · Widgets de escritorio" />
   <img src="https://img.shields.io/badge/Funci%C3%B3n-Sensores%20de%20temperatura-235b85?style=flat-square" alt="Función · Sensores de temperatura" />
@@ -24,7 +24,7 @@ Panel de widgets personales para Windows 11 x64, escrito en C# con .NET 10, WPF 
 ## Usar la app
 
 - **Mis widgets** reúne consumo de Codex, reloj, calendario, memoria RAM, almacenamiento del disco del sistema, nota y cuenta regresiva. En **Editar** podés cambiar el acento de cada widget, el formato del reloj, el texto de la nota o la fecha del evento.
-- En **Mis widgets → Editar secciones**, arrastrá un cuadro al puesto de otro. Cada movimiento se guarda automáticamente. Tocá **Listo** para terminar.
+- En **Mis widgets → Editar secciones**, tomá un cuadro por la manito y arrastralo al puesto de otro. La tarjeta acompaña el movimiento. Cada movimiento se guarda automáticamente. Tocá **Listo** para terminar.
 - **Consumo de Codex** consulta, por defecto, cada cinco minutos el porcentaje disponible, el consumido y el próximo reinicio de las ventanas que informa Codex. El indicador principal muestra el menor porcentaje disponible, como en Pulso de Germán para Android. Requiere la app de Codex con sesión iniciada.
 - **Temperaturas de CPU, GPU y RAM** muestran grados Celsius en tarjetas independientes. Al abrir Pulso, aceptá el aviso de Windows para iniciar el lector automáticamente. Si lo cancelás, podés volver a intentarlo con **Activar sensores**. El lector usa [LibreHardwareMonitorLib 0.9.6](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6) y necesita [PawnIO](https://pawnio.eu/) para los sensores que requieren acceso al hardware. Para la RAM muestra el módulo más caliente. Un guion indica que no hay lectura.
 - En **Editar → Tipos**, elegí **Escritorio** o **Pantalla de bloqueo** y abrí **Elegir tipo…**. La galería muestra las variantes del widget con sus datos. Guardar aplica la selección de cada destino. Para Codex, **Tiempo hasta el reinicio** conserva el porcentaje y la fecha y agrega los días, horas y minutos que faltan para cada límite informado.

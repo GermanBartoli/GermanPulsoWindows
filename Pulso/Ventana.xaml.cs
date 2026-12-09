@@ -231,13 +231,25 @@ public partial class Ventana : Window
         tarjeta.Tag = ficha.Id;
         tarjeta.AllowDrop = true;
         tarjeta.Cursor = System.Windows.Input.Cursors.Hand;
+        Point agarre = default;
+        void MoverVistaPrevia()
+        {
+            var cursor = Forms.Cursor.Position;
+            var posicion = CapaArrastre.PointFromScreen(new Point(cursor.X, cursor.Y));
+            Canvas.SetLeft(VistaArrastre, posicion.X - agarre.X);
+            Canvas.SetTop(VistaArrastre, posicion.Y - agarre.Y);
+        }
         tarjeta.GiveFeedback += (_, e) => {
+            MoverVistaPrevia();
             e.UseDefaultCursors = false;
             System.Windows.Input.Mouse.SetCursor(System.Windows.Input.Cursors.Hand);
             e.Handled = true;
         };
         Point? inicio = null;
-        tarjeta.MouseLeftButtonDown += (_, e) => inicio = e.GetPosition(grilla);
+        tarjeta.MouseLeftButtonDown += (_, e) => {
+            inicio = e.GetPosition(grilla);
+            agarre = e.GetPosition(tarjeta);
+        };
         tarjeta.MouseLeave += (_, _) => inicio = null;
         tarjeta.MouseMove += (_, e) => {
             if (inicio is not Point punto || e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
@@ -245,9 +257,18 @@ public partial class Ventana : Window
             if (Math.Abs(distancia.X) < SystemParameters.MinimumHorizontalDragDistance &&
                 Math.Abs(distancia.Y) < SystemParameters.MinimumVerticalDragDistance) return;
             inicio = null;
+            VistaArrastre.Width = tarjeta.ActualWidth;
+            VistaArrastre.Height = tarjeta.ActualHeight;
+            VistaArrastre.Fill = new VisualBrush(tarjeta);
+            MoverVistaPrevia();
+            VistaArrastre.Visibility = Visibility.Visible;
             origenArrastre = tarjeta;
             try { DragDrop.DoDragDrop(tarjeta, new DataObject("Pulso.Seccion", ficha.Id), DragDropEffects.Move); }
-            finally { origenArrastre = null; }
+            finally {
+                VistaArrastre.Visibility = Visibility.Collapsed;
+                VistaArrastre.Fill = null;
+                origenArrastre = null;
+            }
         };
         tarjeta.DragOver += (_, e) => {
             e.Effects = origenArrastre != null ? DragDropEffects.Move : DragDropEffects.None;
@@ -295,7 +316,17 @@ public partial class Ventana : Window
             if(escritorio) Alternar(f); else Editar(f);
         });
         AutomationProperties.SetName(accion,$"{accion.Content} {f.Nombre}");
-        if (editandoSecciones) accion.Visibility=Visibility.Collapsed;
+        if (editandoSecciones)
+        {
+            accion.Visibility = Visibility.Collapsed;
+            var mano = Texto("✋", 22, modelo.Color(f));
+            mano.FontFamily = new FontFamily("Segoe UI Symbol");
+            mano.ToolTip = $"Arrastrar {f.Nombre}";
+            AutomationProperties.SetName(mano, $"Arrastrar {f.Nombre}");
+            DockPanel.SetDock(mano, Dock.Right);
+            pie.Children.Add(mano);
+            pie.LastChildFill = !termico;
+        }
         accion.Margin=new Thickness(4,0,0,0); DockPanel.SetDock(accion,Dock.Right); pie.Children.Add(accion);
         if(escritorio)
         {
