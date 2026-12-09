@@ -45,6 +45,8 @@ En **Bloqueo**, elegí el contenido y usá **Personalizar tarjeta nativa** para 
 
 Al detectar la tarjeta fijada en el bloqueo, Pulso desactiva el diseño sobre la foto y detiene su actualización. Si el equipo no informa la fijación, podés seleccionar **Usar el widget nativo de Windows** en Pulso. Al pasar al modo nativo, Pulso restaura la foto original solo si el fondo actual coincide con la última imagen generada por la aplicación.
 
+![El tiempo de Mendiolaza junto al consumo de Codex y los controles de música en la pantalla de bloqueo](docs/readme/bloqueo-en-uso.png)
+
 ## Instalar
 
 En Windows 11 x64 con **Microsoft Windows App Runtime 2.7 x64**, descargá el MSIX y el script de instalación de la release en la misma carpeta. Abrí PowerShell como administrador y ejecutá `./Instalar.ps1`. El script oficial contiene la huella SHA-256 exacta del MSIX de esa release. Descargalo directamente de la release de este repositorio. El instalador comprueba la huella antes de usar el mecanismo de MSIX privado de Windows 11; para verificar el archivo sin instalarlo, ejecutá `./Instalar.ps1 -WhatIf`. Los ejecutables incluyen .NET 10. Después de instalarlo, abrí **Germán Pulso** desde Inicio.
