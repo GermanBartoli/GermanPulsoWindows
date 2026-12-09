@@ -5,7 +5,7 @@
 <p align="center"><strong>Llevá tus widgets de cuota, reloj, memoria y temperatura al escritorio de Windows.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/GermanBartoli/GermanPulsoWindows/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-v1.6.17-235b85?style=flat-square" alt="Última versión publicada" /></a>
+  <a href="https://github.com/GermanBartoli/GermanPulsoWindows/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-v1.6.18-235b85?style=flat-square" alt="Última versión publicada" /></a>
   <img src="https://img.shields.io/badge/Tecnolog%C3%ADa-C%23%20%2B%20.NET%2010-235b85?style=flat-square" alt="Tecnología · C# + .NET 10" />
   <img src="https://img.shields.io/badge/Proyecto-Windows%2011%20x64-235b85?style=flat-square" alt="Proyecto · Windows 11 x64" />
   <img src="https://img.shields.io/badge/Funci%C3%B3n-Widgets%20de%20escritorio-235b85?style=flat-square" alt="Función · Widgets de escritorio" />
@@ -50,7 +50,11 @@ Al detectar la tarjeta fijada en el bloqueo, Pulso desactiva el diseño sobre la
 
 ## Instalar
 
-En Windows 11 x64 con **Microsoft Windows App Runtime 2.7 x64**, descargá el MSIX y el script de instalación de la release en la misma carpeta. Abrí PowerShell como administrador y ejecutá `./Instalar.ps1`. El script oficial contiene la huella SHA-256 exacta del MSIX de esa release. Descargalo directamente de la release de este repositorio. El instalador comprueba la huella antes de usar el mecanismo de MSIX privado de Windows 11; para verificar el archivo sin instalarlo, ejecutá `./Instalar.ps1 -WhatIf`. Los ejecutables incluyen .NET 10. Después de instalarlo, abrí **Germán Pulso** desde Inicio.
+1. Descargá el ZIP **GermanPulso-`versión`-win-x64.zip** de la [última release](https://github.com/GermanBartoli/GermanPulsoWindows/releases/latest) y elegí **Extraer todo**.
+2. Abrí **GermanPulso-Setup.exe** junto a la carpeta **Paquete**, aceptá el permiso de administrador con tu cuenta y elegí **Instalar**. Necesitás Windows 11 x64 y [Microsoft Windows App Runtime 2.7 x64](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads).
+3. Abrí **Germán Pulso** desde Inicio. Para actualizar, elegí **Salir** en la bandeja y ejecutá el asistente del nuevo ZIP. Windows actualiza el mismo paquete y conserva los ajustes y el registro del proveedor de widgets. Podés desinstalarlo desde **Aplicaciones instaladas**.
+
+**Firma e integridad.** El asistente comprueba el SHA-256 del MSIX de esta versión antes de instalarlo. El asistente y el MSIX se distribuyen sin firma de editor. Se conserva la identidad del paquete privado de Windows 11 para actualizar instalaciones anteriores. Windows puede mostrar «Editor desconocido». Descargá el ZIP desde la release oficial. El SHA-256 publicado permite comprobar que recibiste exactamente ese archivo. Una firma de editor permite verificar además quién lo publicó.
 
 ## Compilar
 
@@ -62,4 +66,4 @@ dotnet build Proveedor/Proveedor.csproj -c Release
 ./Publicar.ps1
 ```
 
-La publicación usa MakeAppx del paquete de herramientas Microsoft.Windows.SDK.BuildTools y genera el MSIX y su `Instalar.ps1` con la huella de esa compilación en `salida`. Publicá ambos archivos juntos. El panel y el proveedor comparten el modelo de configuración y las lecturas en `Comun/Panel.cs`.
+Para preparar la release, instalá Inno Setup 6.7.3 o posterior de la serie 6. `Publicar.ps1` usa MakeAppx y toma la versión del manifiesto para generar `salida/GermanPulso-<versión>-win-x64.zip`. Publicá ese ZIP completo en GitHub Releases. El panel y el proveedor comparten el modelo de configuración y las lecturas en `Comun/Panel.cs`.
