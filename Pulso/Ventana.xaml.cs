@@ -35,6 +35,13 @@ public partial class Ventana : Window
     string pagina = "Mis widgets";
     bool editandoSecciones;
     Border? origenArrastre;
+    static readonly System.Windows.Input.Cursor manoAbierta = CargarCursor("ManoAbierta");
+    static readonly System.Windows.Input.Cursor manoCerrada = CargarCursor("ManoCerrada");
+    static System.Windows.Input.Cursor CargarCursor(string nombre)
+    {
+        using var recurso = Application.GetResourceStream(new Uri($"pack://application:,,,/Cursores/{nombre}.cur")).Stream;
+        return new System.Windows.Input.Cursor(recurso, true);
+    }
     bool salir;
     Process? lectorTermico;
     internal static SolidColorBrush Pincel(string color) => Paleta.Pincel(color);
@@ -230,7 +237,7 @@ public partial class Ventana : Window
     {
         tarjeta.Tag = ficha.Id;
         tarjeta.AllowDrop = true;
-        tarjeta.Cursor = System.Windows.Input.Cursors.Hand;
+        tarjeta.Cursor = manoAbierta;
         Point agarre = default;
         void MoverVistaPrevia()
         {
@@ -242,15 +249,22 @@ public partial class Ventana : Window
         tarjeta.GiveFeedback += (_, e) => {
             MoverVistaPrevia();
             e.UseDefaultCursors = false;
-            System.Windows.Input.Mouse.SetCursor(System.Windows.Input.Cursors.Hand);
+            System.Windows.Input.Mouse.SetCursor(manoCerrada);
             e.Handled = true;
         };
         Point? inicio = null;
         tarjeta.MouseLeftButtonDown += (_, e) => {
+            tarjeta.Cursor = manoCerrada;
             inicio = e.GetPosition(grilla);
             agarre = e.GetPosition(tarjeta);
         };
-        tarjeta.MouseLeave += (_, _) => inicio = null;
+        void Soltar()
+        {
+            inicio = null;
+            tarjeta.Cursor = manoAbierta;
+        }
+        tarjeta.MouseLeftButtonUp += (_, _) => Soltar();
+        tarjeta.MouseLeave += (_, _) => Soltar();
         tarjeta.MouseMove += (_, e) => {
             if (inicio is not Point punto || e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
             var distancia = e.GetPosition(grilla) - punto;
@@ -268,6 +282,7 @@ public partial class Ventana : Window
                 VistaArrastre.Visibility = Visibility.Collapsed;
                 VistaArrastre.Fill = null;
                 origenArrastre = null;
+                Soltar();
             }
         };
         tarjeta.DragOver += (_, e) => {
