@@ -5,8 +5,8 @@
 <p align="center"><strong>Llevá tus widgets de cuota, reloj, memoria y temperatura al escritorio de Windows.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/GermanBartoli/GermanPulsoWindows/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-v1.6.19-235b85?style=flat-square" alt="Última versión publicada" /></a>
-  <img src="https://img.shields.io/badge/Tecnolog%C3%ADa-C%23%20%2B%20.NET%2010-235b85?style=flat-square" alt="Tecnología · C# + .NET 10" />
+  <a href="https://github.com/GermanBartoli/GermanPulsoWindows/releases"><img src="https://img.shields.io/badge/versi%C3%B3n-v1.6.20-235b85?style=flat-square" alt="Última versión publicada" /></a>
+  <img src="https://img.shields.io/badge/Tecnolog%C3%ADa-C%23%20%2B%20.NET%2011-235b85?style=flat-square" alt="Tecnología · C# + .NET 11" />
   <img src="https://img.shields.io/badge/Proyecto-Windows%2011%20x64-235b85?style=flat-square" alt="Proyecto · Windows 11 x64" />
   <img src="https://img.shields.io/badge/Funci%C3%B3n-Widgets%20de%20escritorio-235b85?style=flat-square" alt="Función · Widgets de escritorio" />
   <img src="https://img.shields.io/badge/Funci%C3%B3n-Sensores%20de%20temperatura-235b85?style=flat-square" alt="Función · Sensores de temperatura" />
@@ -20,7 +20,7 @@
 
 ![Guía visual de Pulso para Windows](docs/readme/portada.svg)
 
-Panel de widgets personales para Windows 11 x64, escrito en C# con .NET 10, WPF y Windows App SDK. La app usa datos del equipo y consulta la cuota con la sesión local de Codex.
+Panel de widgets personales para Windows 11 x64, escrito en C# con .NET 11, WPF y Windows App SDK. La app usa datos del equipo y consulta la cuota con la sesión local de Codex.
 
 ## Usar la app
 
@@ -60,7 +60,7 @@ Para actualizar desde una compilación local, ejecutá como administrador el `In
 
 ## Compilar
 
-Desde la raíz del repositorio, con el SDK de .NET 10:
+Desde la raíz del repositorio, con el SDK de .NET 11:
 
 ```powershell
 dotnet build Pulso/Pulso.csproj -c Release
