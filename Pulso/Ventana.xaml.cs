@@ -21,7 +21,6 @@ public partial class Ventana : Window
     readonly List<Action> actualizaciones = new();
     readonly Dictionary<string, IndicadorBandeja> indicadores = new();
     readonly EscritorioWindows escritorioWindows;
-    bool viendoEscritorio;
     readonly Forms.NotifyIcon principal = new();
     WindowState estadoAnterior = WindowState.Normal;
     readonly Forms.ContextMenuStrip menuBandeja = new();
@@ -169,9 +168,9 @@ public partial class Ventana : Window
         var activa = EscritorioWindows.GetForegroundWindow();
         if (activa == IntPtr.Zero) return;
         // Al arrastrar un widget el foco pasa al propio widget.
-        if (!flotantes.Values.Any(f => f.Handle == activa))
-            viendoEscritorio = EscritorioWindows.EstaActivo(activa);
-        foreach (var flotante in flotantes.Values) flotante.ActualizarOrden(viendoEscritorio, activa);
+        if (flotantes.Values.Any(f => f.Handle == activa)) activa = IntPtr.Zero;
+        bool escritorio = EscritorioWindows.EstaActivo(activa);
+        foreach (var flotante in flotantes.Values) flotante.ActualizarOrden(escritorio, activa);
     }
     void AlternarPanel()
     {

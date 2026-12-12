@@ -65,11 +65,11 @@ public sealed class Flotante : Window
 
     internal void ActualizarOrden(bool escritorio, IntPtr activa)
     {
-        bool encima = modelo.Opciones(ficha.Id).Encima || escritorio;
+        bool encima = modelo.Opciones(ficha.Id).Encima;
         bool cambioDeModo = Topmost != encima;
         if (cambioDeModo) Topmost = encima;
-        if (!encima && activa != Handle && (cambioDeModo || activa != ultimaActiva))
-            EscritorioWindows.ColocarAlFondo(Handle);
+        if (!encima && activa != IntPtr.Zero && (escritorio || cambioDeModo || activa != ultimaActiva))
+            EscritorioWindows.ColocarAlFondo(Handle, escritorio ? activa : IntPtr.Zero);
         ultimaActiva = activa;
     }
 
