@@ -28,6 +28,7 @@ public class Panel
     public static readonly Ficha[] Catalogo = [
         new("codex", "Consumo de Codex", "CODEX", "\uE9D9", "#7ADFCC"),
         new("reloj", "Reloj", "TIEMPO", "\uE917", "#7ADFCC"),
+        new("presupuesto", "Presupuesto diario de Codex", "CODEX", "\uE9D9", "#7ADFCC"),
         new("fecha", "Calendario", "AGENDA", "\uE787", "#C2B0FC"),
         new("ram", "Memoria RAM", "SISTEMA", "\uE950", "#8EC8FF"),
         new("disco", "Almacenamiento", "SISTEMA", "\uEDA2", "#FFBB88"),
@@ -67,6 +68,7 @@ public class Panel
     readonly Dictionary<(string Id,string Tipo), (DateTime Momento,Lectura Dato)> lecturas = new();
     public int Intervalo(string id)
     {
+        if(id=="presupuesto") id="codex";
         int segundos=Opciones(id).IntervaloSegundos;
         return segundos is >=1 and <=86400 ? segundos : id=="codex" ? 300 : id=="reloj" ? 1 : 3;
     }
@@ -118,6 +120,7 @@ public class Panel
     public Lectura Leer(string id, DateTime ahora, string tipo="clasico")
     {
         if(id=="codex") return Formatear(CuotaCodex.Leer(tipo,new DateTimeOffset(ahora),Intervalo(id)),tipo);
+        if(id=="presupuesto") return Formatear(CuotaCodex.Leer(tipo=="detallado" ? "plan" : "diario",new DateTimeOffset(ahora),Intervalo(id)),tipo);
         var clave=(id,tipo);
         if(lecturas.TryGetValue(clave,out var previa) && ahora>=previa.Momento && (ahora-previa.Momento).TotalSeconds<Intervalo(id))
             return previa.Dato;

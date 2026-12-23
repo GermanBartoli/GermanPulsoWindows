@@ -372,7 +372,7 @@ public partial class Ventana : Window
         }
         var valor=Texto("",27,modelo.Color(f)); valor.FontWeight=FontWeights.SemiBold; valor.Height=41; valor.TextTrimming=TextTrimming.CharacterEllipsis; valor.TextWrapping=TextWrapping.NoWrap; valor.Margin=new Thickness(0,14,0,0);
         columna.Children.Add(valor);
-        var detalle=Texto("",12,"#B8C4C8"); detalle.TextTrimming=TextTrimming.CharacterEllipsis; detalle.TextWrapping=f.Id == "codex" ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        var detalle=Texto("",12,"#B8C4C8"); detalle.TextTrimming=TextTrimming.CharacterEllipsis; detalle.TextWrapping=f.Id is "codex" or "presupuesto" ? TextWrapping.Wrap : TextWrapping.NoWrap;
         columna.Children.Add(detalle);
         actualizaciones.Add(() => { var lectura=modelo.LeerTarjeta(f.Id,DateTime.Now); valor.Text=lectura.Valor; detalle.Text=lectura.Detalle; });
         var pie=new DockPanel { Margin=new Thickness(0,18,0,0) };

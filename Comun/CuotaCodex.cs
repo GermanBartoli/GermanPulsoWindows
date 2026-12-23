@@ -21,7 +21,7 @@ internal static class CuotaCodex
     }
     internal static void Limpiar()
     {
-        lock(control) { ultima=null; error=null; ultimaConsulta=default; }
+        lock(control) { ultima=null; error=null; ultimaConsulta=default; presupuesto=null; PresupuestoDiario.Borrar(); }
     }
     internal static void SolicitarConsulta()
     {
@@ -30,6 +30,7 @@ internal static class CuotaCodex
     static bool consultando;
     sealed record Limite(int Queda, string Periodo, DateTimeOffset? Reinicio, string Texto);
     static List<Limite>? ultima;
+    static PresupuestoDiario? presupuesto;
     static long? cantidadReinicios;
     static List<long> vencimientos = [];
     static DateTime obtenida;
@@ -39,11 +40,13 @@ internal static class CuotaCodex
     {
         lock (control)
         {
-            if (!consultando && (DateTime.UtcNow-ultimaConsulta).TotalSeconds >= segundos)
+            if (!consultando && ((DateTime.UtcNow-ultimaConsulta).TotalSeconds >= segundos ||
+                (error is null && presupuesto != null && ahora >= presupuesto.Corte)))
             {
                 consultando = true;
                 _ = Task.Run(Actualizar);
             }
+            if(tipo is "diario" or "plan") return LeerPresupuesto(ahora, tipo=="plan");
             if(tipo=="horas")
             {
                 if(error!=null) return new("Sin actualizar","",true);
@@ -70,6 +73,8 @@ internal static class CuotaCodex
                         ? TiposWidget.TiempoDetallado(DateTimeOffset.FromUnixTimeSeconds(fecha)-ahora)+" para que venza un reinicio total"
                         : cantidadReinicios==0 ? "Sin reinicios totales disponibles" : "Sin vencimiento de reinicio informado";
                     tiempo+="\n"+aviso;
+                    if (presupuesto != null && ahora < presupuesto.Corte && ultima.FirstOrDefault(v => v.Periodo == "Semanal") is Limite semanal)
+                        tiempo += "\n" + presupuesto.Resumen(semanal.Queda);
                 }
                 return new($"{limite.Queda} % libre",error is null ? tiempo : $"Sin actualizar desde {obtenida:HH:mm}");
             }
@@ -80,12 +85,40 @@ internal static class CuotaCodex
         }
     }
 
+    internal static Lectura LeerPresupuesto(DateTimeOffset ahora, bool detallado)
+    {
+        lock (control)
+        {
+            if (error != null) return new("—", error);
+            if (ultima is null) return new("—", "Consultando tu cuota…");
+            var semanal = ultima.FirstOrDefault(v => v.Periodo == "Semanal");
+            if (semanal is null) return new("—", "Codex no informó la cuota semanal.");
+            if (semanal.Reinicio is null) return new("—", "Sin fecha de reinicio semanal.");
+            if (semanal.Reinicio <= ahora) return new("—", "Esperando renovación semanal.");
+            if (presupuesto is null) return new("—", "Reinicio fuera de la semana actual.");
+            if (ahora >= presupuesto.Corte) return new("—", "Actualizando el presupuesto…");
+            return presupuesto.Calcular(semanal.Queda, detallado);
+        }
+    }
+
     static async Task Actualizar()
     {
         try
         {
             var lectura = await Consultar();
-            lock (control) { ultima = lectura.Ventanas; cantidadReinicios = lectura.Cantidad; vencimientos = lectura.Vencimientos; obtenida = DateTime.Now; error = null; }
+            lock (control)
+            {
+                ultima = lectura.Ventanas;
+                cantidadReinicios = lectura.Cantidad;
+                vencimientos = lectura.Vencimientos;
+                obtenida = DateTime.Now;
+                error = null;
+                var semanal = ultima.FirstOrDefault(v => v.Periodo == "Semanal");
+                if (semanal?.Reinicio is not DateTimeOffset fin) presupuesto = null;
+                else if (presupuesto is null || presupuesto.Corte <= obtenida ||
+                         presupuesto.Corte.AddDays(presupuesto.Dias - 1) != fin || semanal.Queda > presupuesto.SaldoInicial)
+                    presupuesto = PresupuestoDiario.Iniciar(obtenida, fin, semanal.Queda);
+            }
         }
         catch (Exception ex)
         {

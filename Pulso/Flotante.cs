@@ -76,6 +76,8 @@ public sealed class Flotante : Window
     public void Actualizar()
     {
         var p=modelo.Opciones(ficha.Id); Width=p.Ancho;
+        if(ficha.Id=="codex" && Content is Border caja)
+            caja.Padding=p.TipoEscritorio=="valor-reinicios" ? new Thickness(18,12,18,12) : new Thickness(18);
         var lectura=modelo.LeerTarjeta(ficha.Id,DateTime.Now);
         titulo.Visibility=lectura.SoloTexto ? Visibility.Collapsed : Visibility.Visible;
         detalle.Visibility=lectura.Detalle.Length==0 ? Visibility.Collapsed : Visibility.Visible;

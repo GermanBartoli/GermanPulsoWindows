@@ -9,6 +9,11 @@ internal sealed record TiposWidget(string Id, string Nombre)
     {
         yield return new("clasico","Clásico");
         yield return new("compacto","Solo el valor");
+        if(id=="presupuesto")
+        {
+            yield return new("detallado","Plan y consumo de hoy");
+            yield break;
+        }
         if(id=="codex")
         {
             yield return new("valor-horas","Valor y horas restantes");
