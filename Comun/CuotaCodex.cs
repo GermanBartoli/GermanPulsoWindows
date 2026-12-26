@@ -11,40 +11,63 @@ using Windows.Management.Deployment;
 
 namespace GermanPulso;
 
-internal static class CuotaCodex
+internal sealed class CuotaCodex
 {
+    internal static readonly CuotaCodex Consumo = new();
+    internal static readonly CuotaCodex Diario = new();
+    static readonly CuotaCodex[] widgets = [Consumo, Diario];
+    static DateTime ultimaLectura;
+    CuotaCodex() { }
+
     static readonly object control = new();
-    static DateTime ultimaConsulta;
+    DateTime ultimaConsulta;
+    bool pendiente;
     internal static string Estado
     {
-        get { lock(control) return ultima is null ? "Sin cuota en caché" : $"Última lectura de Codex a las {obtenida:HH:mm:ss}"; }
+        get { lock(control) return ultimaLectura == default ? "Sin cuota en caché" : $"Última lectura de Codex a las {ultimaLectura:HH:mm:ss}"; }
     }
     internal static void Limpiar()
     {
-        lock(control) { ultima=null; error=null; ultimaConsulta=default; presupuesto=null; PresupuestoDiario.Borrar(); }
+        lock(control)
+        {
+            foreach (var widget in widgets)
+            {
+                widget.ultima=null;
+                widget.error=null;
+                widget.ultimaConsulta=default;
+                widget.presupuesto=null;
+            }
+            ultimaLectura=default;
+            PresupuestoDiario.Borrar();
+        }
     }
     internal static void SolicitarConsulta()
     {
-        lock(control) ultimaConsulta=default;
+        lock(control) foreach (var widget in widgets) widget.ultimaConsulta=default;
     }
     static bool consultando;
     sealed record Limite(int Queda, string Periodo, DateTimeOffset? Reinicio, string Texto);
-    static List<Limite>? ultima;
-    static PresupuestoDiario? presupuesto;
-    static long? cantidadReinicios;
-    static List<long> vencimientos = [];
-    static DateTime obtenida;
-    static string? error;
+    List<Limite>? ultima;
+    PresupuestoDiario? presupuesto;
+    long? cantidadReinicios;
+    List<long> vencimientos = [];
+    DateTime obtenida;
+    string? error;
 
-    public static Lectura Leer(string tipo, DateTimeOffset ahora, int segundos)
+    internal Lectura Leer(string tipo, DateTimeOffset ahora, int segundos)
     {
         lock (control)
         {
-            if (!consultando && ((DateTime.UtcNow-ultimaConsulta).TotalSeconds >= segundos ||
-                (error is null && presupuesto != null && ahora >= presupuesto.Corte)))
+            if ((DateTime.UtcNow-ultimaConsulta).TotalSeconds >= segundos ||
+                (error is null && presupuesto != null && ahora >= presupuesto.Corte))
             {
-                consultando = true;
-                _ = Task.Run(Actualizar);
+                // Una consulta en curso puede servir a ambos widgets si les toca actualizarse.
+                pendiente = true;
+                if (!consultando)
+                {
+                    consultando = true;
+                    _ = Task.Run(Actualizar);
+                }
             }
             if(tipo is "diario" or "plan") return LeerPresupuesto(ahora, tipo=="plan");
             if(tipo=="horas")
@@ -85,7 +108,7 @@ internal static class CuotaCodex
         }
     }
 
-    internal static Lectura LeerPresupuesto(DateTimeOffset ahora, bool detallado)
+    internal Lectura LeerPresupuesto(DateTimeOffset ahora, bool detallado)
     {
         lock (control)
         {
@@ -103,34 +126,45 @@ internal static class CuotaCodex
 
     static async Task Actualizar()
     {
-        try
-        {
-            var lectura = await Consultar();
-            lock (control)
-            {
-                ultima = lectura.Ventanas;
-                cantidadReinicios = lectura.Cantidad;
-                vencimientos = lectura.Vencimientos;
-                obtenida = DateTime.Now;
-                error = null;
-                var semanal = ultima.FirstOrDefault(v => v.Periodo == "Semanal");
-                if (semanal?.Reinicio is not DateTimeOffset fin) presupuesto = null;
-                else if (presupuesto is null || presupuesto.Corte <= obtenida ||
-                         presupuesto.Corte.AddDays(presupuesto.Dias - 1) != fin || semanal.Queda > presupuesto.SaldoInicial)
-                    presupuesto = PresupuestoDiario.Iniciar(obtenida, fin, semanal.Queda);
-            }
-        }
+        Resultado? lectura = null;
+        string? fallo = null;
+        try { lectura = await Consultar(); }
         catch (Exception ex)
         {
-            lock (control) error = ex is FileNotFoundException ? "Instalá Codex para consultar la cuota." : "No se pudo leer la cuota. Comprobá tu sesión en Codex.";
+            fallo = ex is FileNotFoundException ? "Instalá Codex para consultar la cuota." : "No se pudo leer la cuota. Comprobá tu sesión en Codex.";
         }
-        finally
+        lock (control)
         {
-            lock (control) { ultimaConsulta = DateTime.UtcNow; consultando = false; }
+            consultando = false;
+            var momento = DateTime.UtcNow;
+            if (lectura != null) ultimaLectura = momento.ToLocalTime();
+            foreach (var widget in widgets)
+            {
+                if (!widget.pendiente) continue;
+                widget.pendiente = false;
+                widget.ultimaConsulta = momento;
+                widget.error = fallo;
+                if (lectura != null) widget.Registrar(lectura);
+            }
         }
     }
 
-    static async Task<(List<Limite> Ventanas, long? Cantidad, List<long> Vencimientos)> Consultar()
+    void Registrar(Resultado lectura)
+    {
+        ultima = lectura.Ventanas;
+        cantidadReinicios = lectura.Cantidad;
+        vencimientos = lectura.Vencimientos;
+        obtenida = ultimaLectura;
+        var semanal = ultima.FirstOrDefault(v => v.Periodo == "Semanal");
+        if (semanal?.Reinicio is not DateTimeOffset fin) presupuesto = null;
+        else if (presupuesto is null || presupuesto.Corte <= obtenida ||
+                 presupuesto.Corte.AddDays(presupuesto.Dias - 1) != fin || semanal.Queda > presupuesto.SaldoInicial)
+            presupuesto = PresupuestoDiario.Iniciar(obtenida, fin, semanal.Queda);
+    }
+
+    sealed record Resultado(List<Limite> Ventanas, long? Cantidad, List<long> Vencimientos);
+
+    static async Task<Resultado> Consultar()
     {
         var paquete = new PackageManager().FindPackagesForUser("", "OpenAI.Codex_2p2nqsd0c76g0").FirstOrDefault();
         string? ejecutable = paquete is null ? null : Path.Combine(paquete.InstalledLocation.Path, "app", "resources", "codex.exe");
@@ -179,7 +213,7 @@ internal static class CuotaCodex
                            fecha.TryGetInt64(out long segundos) && segundos<=DateTimeOffset.MaxValue.ToUnixTimeSeconds())
                             fechas.Add(segundos);
             }
-            return (ventanas,cantidad,fechas);
+            return new(ventanas,cantidad,fechas);
         }
         finally
         {

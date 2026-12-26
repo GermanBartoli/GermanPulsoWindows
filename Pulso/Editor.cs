@@ -26,7 +26,7 @@ public sealed class Editor : Window
         string color=modelo.Color(ficha);
         string tipoEscritorio=p.TipoEscritorio, tipoBloqueo=p.TipoBloqueo;
         var borrador=new Panel { Nota=modelo.Nota, Evento=modelo.Evento, Fecha=modelo.Fecha, Hora24=modelo.Hora24 };
-        borrador.Opciones(ficha.Id=="presupuesto" ? "codex" : ficha.Id).IntervaloSegundos=modelo.Intervalo(ficha.Id);
+        borrador.Opciones(ficha.Id).IntervaloSegundos=modelo.Intervalo(ficha.Id);
         var intervalo=new TextBox { Text=modelo.Intervalo(ficha.Id).ToString(), MaxLength=5, Width=110, HorizontalAlignment=HorizontalAlignment.Left };
         AutomationProperties.SetName(intervalo,"Intervalo en segundos");
         var tipos=TiposWidget.De(ficha.Id).ToArray();
@@ -54,7 +54,7 @@ public sealed class Editor : Window
             var lectura=borrador.Leer(ficha.Id,DateTime.Now,tipo);
             if(ficha.Id=="codex")
             {
-                var plan=CuotaCodex.LeerPresupuesto(DateTimeOffset.Now, true);
+                var plan=CuotaCodex.Consumo.LeerPresupuesto(DateTimeOffset.Now, true);
                 margen.Text=plan.Valor;
                 margen.Foreground=Ventana.Pincel(color);
                 proyeccion.Text=plan.Detalle;
@@ -70,7 +70,7 @@ public sealed class Editor : Window
             if(ficha.Id=="cuenta" && (fecha.SelectedDate == null || string.IsNullOrWhiteSpace(texto.Text))) { MessageBox.Show(this,"Ingresá un nombre y una fecha para el evento."); return; }
             if(!int.TryParse(intervalo.Text,out int segundos) || segundos is <1 or >86400)
             { MessageBox.Show(this,"Ingresá un intervalo entre 1 y 86400 segundos."); intervalo.Focus(); return; }
-            if(ficha.Id!="presupuesto") p.IntervaloSegundos=segundos;
+            p.IntervaloSegundos=segundos;
             modelo.LimpiarLecturas();
             p.TipoEscritorio=tipoEscritorio; p.TipoBloqueo=tipoBloqueo;
             p.Acento=color; p.Ancho=(int)escala.SelectedItem; p.Escritorio=escritorio.IsChecked == true; p.Encima=encima.IsChecked == true;
@@ -82,6 +82,8 @@ public sealed class Editor : Window
         guardar.IsDefault=true; acciones.Children.Add(guardar);
         raiz.Children.Add(new ScrollViewer { Content=formulario, VerticalScrollBarVisibility=ScrollBarVisibility.Auto });
         formulario.Children.Add(ficha.Id.StartsWith("temp-") ? CabeceraTermica.Crear(ficha,color,22) : Ventana.Texto(ficha.Nombre,28));
+        Etiqueta("Actualizar cada (segundos)");
+        formulario.Children.Add(intervalo);
         vista.Width=p.Ancho; vista.HorizontalAlignment=HorizontalAlignment.Left; vista.HorizontalContentAlignment=HorizontalAlignment.Stretch; vista.Margin=new Thickness(0,12,8,4); formulario.Children.Add(vista);
         if(ficha.Id=="codex")
         {
@@ -104,12 +106,6 @@ public sealed class Editor : Window
         var refresco=new System.Windows.Threading.DispatcherTimer { Interval=TimeSpan.FromSeconds(1) };
         refresco.Tick+=(_,_)=> { if(IsVisible && IsEnabled) ActualizarVista(); };
         Loaded+=(_,_)=>refresco.Start(); Closed+=(_,_)=>refresco.Stop();
-        if(ficha.Id=="presupuesto") Etiqueta("Se actualiza junto con Consumo de Codex.");
-        else
-        {
-            Etiqueta("Actualizar cada (segundos)");
-            formulario.Children.Add(intervalo);
-        }
         Etiqueta("Color de acento");
         var colores=new WrapPanel();
         string[] nombres=["Menta","Lavanda","Azul","Durazno","Ámbar","Rosa"];

@@ -93,6 +93,7 @@ public partial class Ventana
            nuevo.Diseno.Escala is <0.1 or >4 || nuevo.Tema is not ("Claro" or "Oscuro"))
             throw new InvalidDataException("Elegí un backup válido de Germán Pulso.");
         if(MessageBox.Show(this,"¿Reemplazar los ajustes actuales por los del backup?","Importar backup",MessageBoxButton.YesNo)!=MessageBoxResult.Yes) return;
+        nuevo.SepararIntervaloPresupuesto();
         nuevo.Guardar();
         foreach(var ventana in flotantes.Values) ventana.Close();
         flotantes.Clear();

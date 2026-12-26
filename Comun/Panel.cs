@@ -68,9 +68,8 @@ public class Panel
     readonly Dictionary<(string Id,string Tipo), (DateTime Momento,Lectura Dato)> lecturas = new();
     public int Intervalo(string id)
     {
-        if(id=="presupuesto") id="codex";
         int segundos=Opciones(id).IntervaloSegundos;
-        return segundos is >=1 and <=86400 ? segundos : id=="codex" ? 300 : id=="reloj" ? 1 : 3;
+        return segundos is >=1 and <=86400 ? segundos : id is "codex" or "presupuesto" ? 300 : id=="reloj" ? 1 : 3;
     }
     public DateTime MomentoLectura(string id, DateTime ahora) => lecturas.TryGetValue((id,"clasico"),out var previa) ? previa.Momento : ahora;
     public void LimpiarLecturas() => lecturas.Clear();
@@ -83,6 +82,12 @@ public class Panel
         if (!Widgets.TryGetValue(id, out var p)) Widgets[id] = p = new();
         return p;
     }
+    internal void SepararIntervaloPresupuesto()
+    {
+        // En versiones anteriores ambos widgets usaban el intervalo de consumo.
+        var presupuesto = Opciones("presupuesto");
+        if (presupuesto.IntervaloSegundos == 0) presupuesto.IntervaloSegundos = Intervalo("codex");
+    }
     public static Panel Cargar()
     {
         try
@@ -94,6 +99,7 @@ public class Panel
                 panel.IconosBandeja = [anterior.GetString()!];
             panel.IconosBandeja ??= [];
             panel.IconosBandeja.IntersectWith(Catalogo.Select(f => f.Id));
+            panel.SepararIntervaloPresupuesto();
             return panel;
         }
         catch (FileNotFoundException) { return new(); }
@@ -119,8 +125,8 @@ public class Panel
     }
     public Lectura Leer(string id, DateTime ahora, string tipo="clasico")
     {
-        if(id=="codex") return Formatear(CuotaCodex.Leer(tipo,new DateTimeOffset(ahora),Intervalo(id)),tipo);
-        if(id=="presupuesto") return Formatear(CuotaCodex.Leer(tipo=="detallado" ? "plan" : "diario",new DateTimeOffset(ahora),Intervalo(id)),tipo);
+        if(id=="codex") return Formatear(CuotaCodex.Consumo.Leer(tipo,new DateTimeOffset(ahora),Intervalo(id)),tipo);
+        if(id=="presupuesto") return Formatear(CuotaCodex.Diario.Leer(tipo=="detallado" ? "plan" : "diario",new DateTimeOffset(ahora),Intervalo(id)),tipo);
         var clave=(id,tipo);
         if(lecturas.TryGetValue(clave,out var previa) && ahora>=previa.Momento && (ahora-previa.Momento).TotalSeconds<Intervalo(id))
             return previa.Dato;
