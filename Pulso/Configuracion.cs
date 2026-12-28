@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Automation;
 using Microsoft.Win32;
+using Windows.ApplicationModel;
 
 namespace GermanPulso;
 
@@ -37,6 +38,7 @@ public partial class Ventana
             ultimaLectura=null;
         };
         apariencia.Children.Add(temas);
+        ConfigurarInicio(Grupo("Inicio con Windows"));
         var bandeja=Grupo("Barra de tareas");
         void Opcion(string nombre,bool activa,Action<bool> cambiar)
         {
@@ -82,6 +84,50 @@ public partial class Ventana
         limpiar.Margin=new Thickness(0,8,0,0);
         cache.Children.Add(limpiar);
     }
+    void ConfigurarInicio(StackPanel grupo)
+    {
+        var iniciar=new CheckBox { Content="Abrir Germán Pulso al iniciar sesión en Windows", IsEnabled=false };
+        var estado=Texto("",13,"#B8C4C8");
+        estado.Margin=new Thickness(0,6,0,12);
+        var abrir=Boton("Abrir aplicaciones de inicio",()=>{
+            try { Process.Start(new ProcessStartInfo("ms-settings:startupapps"){ UseShellExecute=true }); }
+            catch(Exception ex) { MessageBox.Show(this,ex.Message,"Aplicaciones de inicio"); }
+        });
+        abrir.HorizontalAlignment=HorizontalAlignment.Left;
+        grupo.Children.Add(iniciar);
+        grupo.Children.Add(estado);
+        grupo.Children.Add(abrir);
+
+        bool ocupado=false;
+        async System.Threading.Tasks.Task Actualizar(bool? activar=null)
+        {
+            if(ocupado) return;
+            ocupado=true;
+            iniciar.IsEnabled=false;
+            try {
+                var tarea=await StartupTask.GetAsync("InicioGermanPulso");
+                if(activar==true && tarea.State==StartupTaskState.Disabled) await tarea.RequestEnableAsync();
+                if(activar==false && tarea.State==StartupTaskState.Enabled) tarea.Disable();
+                var actual=tarea.State;
+                iniciar.IsChecked=actual is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy;
+                iniciar.IsEnabled=actual is StartupTaskState.Enabled or StartupTaskState.Disabled;
+                estado.Text=actual switch {
+                    StartupTaskState.DisabledByUser => "Para volver a activarlo, habilitá Germán Pulso en Aplicaciones de inicio de Windows.",
+                    StartupTaskState.EnabledByPolicy or StartupTaskState.DisabledByPolicy => "El administrador del equipo controla esta opción.",
+                    StartupTaskState.Enabled => "Pulso se abrirá automáticamente cuando inicies sesión.",
+                    _ => "El inicio automático está desactivado."
+                };
+            } catch(Exception) {
+                iniciar.IsChecked=null;
+                estado.Text="No se pudo consultar o cambiar el inicio de Pulso. Revisalo en Aplicaciones de inicio de Windows.";
+            } finally { ocupado=false; }
+        }
+        async void AlVolver(object? origen,EventArgs e) => await Actualizar();
+        grupo.Loaded+=async (_,_)=>{ Activated+=AlVolver; await Actualizar(); };
+        grupo.Unloaded+=(_,_)=>Activated-=AlVolver;
+        iniciar.Click+=async (_,_)=>await Actualizar(iniciar.IsChecked);
+    }
+
     void Importar()
     {
         var archivo=new OpenFileDialog { Filter="Backup de Pulso (*.json)|*.json" };

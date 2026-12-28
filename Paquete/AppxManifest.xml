@@ -2,10 +2,11 @@
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+ xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
- IgnorableNamespaces="uap uap3 com rescap">
- <Identity Name="GermanBartoli.GermanPulso" Publisher="CN=German Bartoli, OID.2.25.311729368913984317654407730594956997722=1" Version="1.6.24.0" ProcessorArchitecture="x64"/>
+ IgnorableNamespaces="uap uap3 uap5 com rescap">
+ <Identity Name="GermanBartoli.GermanPulso" Publisher="CN=German Bartoli, OID.2.25.311729368913984317654407730594956997722=1" Version="1.6.25.0" ProcessorArchitecture="x64"/>
  <Properties><DisplayName>Germán Pulso</DisplayName><PublisherDisplayName>German Bartoli</PublisherDisplayName><Logo>Imagenes\Logo50.png</Logo></Properties>
  <Dependencies>
   <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26200.0"/>
@@ -16,6 +17,9 @@
   <Application Id="Pulso" Executable="App\GermanPulso.exe" EntryPoint="Windows.FullTrustApplication">
    <uap:VisualElements DisplayName="Germán Pulso" Description="Widgets personales para Windows" BackgroundColor="transparent" Square150x150Logo="Imagenes\Logo150.png" Square44x44Logo="Imagenes\Logo44.png"/>
    <Extensions>
+    <uap5:Extension Category="windows.startupTask" Executable="App\GermanPulso.exe" EntryPoint="Windows.FullTrustApplication">
+     <uap5:StartupTask TaskId="InicioGermanPulso" Enabled="false" DisplayName="Germán Pulso"/>
+    </uap5:Extension>
     <com:Extension Category="windows.comServer"><com:ComServer><com:ExeServer Executable="Proveedor\Proveedor.exe" DisplayName="Proveedor de Germán Pulso"><com:Class Id="DF753F54-793E-40FC-9890-B2E0B462BF86" DisplayName="Germán Pulso"/></com:ExeServer></com:ComServer></com:Extension>
     <uap3:Extension Category="windows.appExtension">
      <uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="Germán Pulso" Id="PulsoPersonal" PublicFolder="Public">
